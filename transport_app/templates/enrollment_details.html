@@ -1,0 +1,296 @@
+{% extends "admin_dashboard.html" %}
+{% block content %}
+
+<div class="max-w-5xl mx-auto bg-white p-6 rounded-xl shadow-md">
+
+    <h2 class="text-2xl font-bold mb-6 text-blue-700">
+        Enrollment Details (Admin Approval)
+    </h2>
+
+    <!-- PHOTO -->
+    <div class="flex justify-center mb-6">
+        {% if enrollment.photo %}
+            <img src="{{ enrollment.photo.url }}"
+                 class="w-40 h-40 object-cover rounded-lg border">
+        {% else %}
+            <div class="w-40 h-40 flex items-center justify-center bg-gray-200 rounded-lg">
+                No Photo
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- READONLY DETAILS -->
+    <div class="grid grid-cols-2 gap-4 mb-6">
+
+        <div>
+            <label class="font-semibold">Name</label>
+            <input type="text" value="{{ enrollment.name }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">DOB</label>
+            <input type="text" value="{{ enrollment.dob }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Gender</label>
+            <input type="text" value="{{ enrollment.gender }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Email</label>
+            <input type="text" value="{{ enrollment.email }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Contact No</label>
+            <input type="text" value="{{ enrollment.contact_no }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Alternate No</label>
+            <input type="text" value="{{ enrollment.alternate_no|default:'-' }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Entity</label>
+            <input type="text" value="{{ enrollment.entity }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Department</label>
+            <input type="text" value="{{ enrollment.department }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Role</label>
+            <input type="text" value="{{ enrollment.role }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Emp ID</label>
+            <input type="text" value="{{ enrollment.emp_id|default:'-' }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Designation</label>
+            <input type="text" value="{{ enrollment.designation|default:'-' }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Date of Joining</label>
+            <input type="text" value="{{ enrollment.date_of_joining }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div class="col-span-2">
+            <label class="font-semibold">Present Address</label>
+            <textarea class="w-full border px-3 py-2 rounded bg-gray-100" readonly>{{ enrollment.present_address }}</textarea>
+        </div>
+
+        <div class="col-span-2">
+            <label class="font-semibold">Permanent Address</label>
+            <textarea class="w-full border px-3 py-2 rounded bg-gray-100" readonly>{{ enrollment.permanent_address }}</textarea>
+        </div>
+
+        <div>
+            <label class="font-semibold">Working Type</label>
+            <input type="text" value="{{ enrollment.working_type }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Shift</label>
+            <input type="text" value="{{ enrollment.shift|default:'-' }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Status</label>
+            <input type="text" value="{{ enrollment.status }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+
+        <div>
+            <label class="font-semibold">Pass No</label>
+            <input type="text" value="{{ enrollment.pass_no|default:'Not Generated' }}" class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+        </div>
+       <div>
+    <label class="font-semibold">Selected Route</label>
+    <input type="text" value="{{ enrollment.bus.route_name|default:'-' }}"
+           class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+</div>
+<div>
+    <label class="font-semibold">Selected Stop</label>
+    <input type="text" value="{{ enrollment.stop.stop_name|default:'-' }}"
+           class="w-full border px-3 py-2 rounded bg-gray-100" readonly>
+</div>
+
+    </div>
+
+    <!-- ADMIN FORM -->
+    <div class="border-t pt-6">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Admin Assignment</h3>
+
+        <div class="grid grid-cols-2 gap-4">
+
+            <div>
+                <label class="font-semibold">Select Route <span class="text-red-600">*</span></label>
+                <select id="busSelect" class="w-full border px-3 py-2 rounded">
+                    <option value="">Select Route</option>
+                    {% for bus in buses %}
+                        <option value="{{ bus.id }}">
+                            {{ bus.route_name }} ({{ bus.route_number }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="font-semibold">Select Stop <span class="text-red-600">*</span></label>
+                <select id="stopSelect" class="w-full border px-3 py-2 rounded">
+                    <option value="">Select Stop</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="font-semibold">Effective Date <span class="text-red-600">*</span></label>
+                <input type="date" id="effectiveDate" class="w-full border px-3 py-2 rounded">
+            </div>
+
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="flex justify-between mt-6">
+
+            <a href="{% url 'admin-dashboard' %}"
+               class="bg-gray-500 text-white px-4 py-2 rounded">
+               Back
+            </a>
+
+            <div class="flex gap-3">
+                <button onclick="rejectEnrollment({{ enrollment.id }})"
+                        class="bg-red-600 text-white px-6 py-2 rounded hover:bg-red-700">
+                    Reject
+                </button>
+
+                <button onclick="approveEnrollment({{ enrollment.id }})"
+                        class="bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700">
+                    Accept
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function getCSRFToken(){
+    return document.cookie.split('; ')
+        .find(row => row.startsWith('csrftoken'))
+        ?.split('=')[1];
+}
+
+// default effective date today
+document.addEventListener("DOMContentLoaded", function(){
+    const eff = document.getElementById("effectiveDate");
+    if(eff){
+        let today = new Date().toISOString().split("T")[0];
+        eff.value = today;
+    }
+});
+
+// load stops based on bus selection
+document.getElementById("busSelect").addEventListener("change", function(){
+    let busId = this.value;
+    let stopSelect = document.getElementById("stopSelect");
+
+    stopSelect.innerHTML = `<option value="">Loading...</option>`;
+
+    if(!busId){
+        stopSelect.innerHTML = `<option value="">Select Stop</option>`;
+        return;
+    }
+
+    fetch(`/ajax/load-stops/?bus_id=${busId}`)
+    .then(res => res.json())
+    .then(data => {
+        stopSelect.innerHTML = `<option value="">Select Stop</option>`;
+        data.forEach(stop => {
+            stopSelect.innerHTML += `<option value="${stop.id}">${stop.stop_name}</option>`;
+        });
+
+        // if only one stop, auto select it
+        if(data.length === 1){
+            stopSelect.value = data[0].id;
+        }
+    });
+});
+
+function approveEnrollment(id){
+
+    let busId = document.getElementById("busSelect").value;
+    let stopId = document.getElementById("stopSelect").value;
+    let effectiveDate = document.getElementById("effectiveDate").value;
+
+    if(!busId){
+        alert("Please select route");
+        return;
+    }
+
+    if(!stopId){
+        alert("Please select stop");
+        return;
+    }
+
+    if(!effectiveDate){
+        alert("Please select effective date");
+        return;
+    }
+
+    if(!confirm("Accept this request?")) return;
+
+    fetch(`/enrollment/update/${id}/`,{
+        method:"POST",
+        headers:{
+            "X-CSRFToken":getCSRFToken(),
+            "Content-Type":"application/x-www-form-urlencoded"
+        },
+        body:`status=Accepted&bus_id=${busId}&stop_id=${stopId}&effective_date=${effectiveDate}`
+    })
+    .then(res=>res.json())
+    .then(data=>{
+        alert(data.message);
+        if(data.success){
+            window.location.href = "{% url 'admin-dashboard' %}";
+        }
+    })
+    .catch(()=>{
+        alert("Error occurred");
+    });
+}
+
+function rejectEnrollment(id){
+
+    if(!confirm("Reject this request?")) return;
+
+    fetch(`/enrollment/update/${id}/`,{
+        method:"POST",
+        headers:{
+            "X-CSRFToken":getCSRFToken(),
+            "Content-Type":"application/x-www-form-urlencoded"
+        },
+        body:`status=Rejected`
+    })
+    .then(res=>res.json())
+    .then(data=>{
+        alert(data.message);
+        if(data.success){
+            window.location.href = "{% url 'admin-dashboard' %}";
+        }
+    })
+    .catch(()=>{
+        alert("Error occurred");
+    });
+}
+</script>
+
+{% endblock %}

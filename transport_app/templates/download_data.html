@@ -1,0 +1,193 @@
+{% extends 'admin_dashboard.html' %}
+
+{% block content %}
+
+<div class="max-w-4xl mx-auto mt-10">
+
+    <!-- Title -->
+    <div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+        <h2 class="text-2xl font-semibold text-[#003B73] flex items-center gap-2">
+            <i class="fa fa-download"></i> Download Data
+        </h2>
+        <p class="text-gray-600 text-sm mt-1">
+            Export Excel files for Enrollment and Exit Request details with complete information.
+        </p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white/80 backdrop-blur-md shadow-md border border-gray-200 rounded-xl p-6 space-y-6">
+
+        <!-- Enrollment Section -->
+        <div>
+            <h3 class="text-lg font-bold text-[#003B73] mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-user-check"></i> Enrollment Data
+            </h3>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">From Date</label>
+                    <input type="date" id="from_date" class="input-field w-full">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">To Date</label>
+                    <input type="date" id="to_date" class="input-field w-full">
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="downloadEnrollment('Accepted')" class="download-btn w-full text-left">
+                    <i class="fas fa-check-circle text-green-600 mr-2"></i> Download Accepted Enrollment
+                </button>
+                <button onclick="downloadEnrollment('Pending')" class="download-btn w-full text-left">
+                    <i class="fas fa-clock text-yellow-600 mr-2"></i> Download Pending Enrollment
+                </button>
+                <button onclick="downloadEnrollment('Rejected')" class="download-btn w-full text-left">
+                    <i class="fas fa-times-circle text-red-600 mr-2"></i> Download Rejected Enrollment
+                </button>
+                {% comment %} <button onclick="downloadAllEnrollments()" class="download-btn w-full text-left bg-blue-50">
+                    <i class="fas fa-database text-blue-600 mr-2"></i> Download All Enrollments
+                </button> {% endcomment %}
+            </div>
+        </div>
+
+        <hr class="border-gray-300">
+
+        <!-- Exit Section -->
+        <div>
+            <h3 class="text-lg font-bold text-[#003B73] mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-door-open"></i> Exit Request Data
+            </h3>
+
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">From Date</label>
+                    <input type="date" id="exit_from_date" class="input-field w-full">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">To Date</label>
+                    <input type="date" id="exit_to_date" class="input-field w-full">
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="downloadExit('Accepted')" class="download-btn w-full text-left">
+                    <i class="fas fa-check-circle text-green-600 mr-2"></i> Download Accepted Exit
+                </button>
+                <button onclick="downloadExit('Pending')" class="download-btn w-full text-left">
+                    <i class="fas fa-clock text-yellow-600 mr-2"></i> Download Pending Exit
+                </button>
+                <button onclick="downloadExit('Rejected')" class="download-btn w-full text-left">
+                    <i class="fas fa-times-circle text-red-600 mr-2"></i> Download Rejected Exit
+                </button>
+                {% comment %} <button onclick="downloadAllExits()" class="download-btn w-full text-left bg-blue-50">
+                    <i class="fas fa-database text-blue-600 mr-2"></i> Download All Exit Requests
+                </button> {% endcomment %}
+            </div>
+        </div>
+
+        <hr class="border-gray-300">
+
+        <!-- Change Requests Section -->
+        <div>
+            <h3 class="text-lg font-bold text-[#003B73] mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-exchange-alt"></i> Change Requests Data
+            </h3>
+            <button onclick="downloadChangeRequests()" class="download-btn w-full text-left">
+                <i class="fas fa-exchange-alt text-purple-600 mr-2"></i> Download Change Requests
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .download-btn {
+        display: block;
+        background: #f9fafb;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid #dbe2e8;
+        font-weight: 500;
+        color: #003B73;
+        transition: 0.2s;
+        cursor: pointer;
+    }
+
+    .download-btn:hover {
+        background: #eaf3ff;
+        border-color: #003B73;
+        transform: translateY(-1px);
+    }
+
+    .input-field {
+        border: 1px solid #cbd5e1;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: white;
+        width: 100%;
+    }
+
+    .input-field:focus {
+        outline: none;
+        border-color: #003B73;
+        box-shadow: 0 0 5px rgba(0, 59, 115, 0.25);
+    }
+</style>
+
+<script>
+    function downloadEnrollment(status) {
+        let from = document.getElementById("from_date").value;
+        let to = document.getElementById("to_date").value;
+
+        if (!from || !to) {
+            alert("Please select both From Date and To Date");
+            return;
+        }
+
+        window.location.href = `/export/enrollment/${status}/?from=${from}&to=${to}`;
+    }
+
+    function downloadAllEnrollments() {
+        let from = document.getElementById("from_date").value;
+        let to = document.getElementById("to_date").value;
+
+        let url = '/export/all-enrollments/';
+        if (from && to) {
+            url += `?from=${from}&to=${to}`;
+        }
+        
+        window.location.href = url;
+    }
+
+    function downloadExit(status) {
+        let from = document.getElementById("exit_from_date").value;
+        let to = document.getElementById("exit_to_date").value;
+
+        if (!from || !to) {
+            alert("Please select both From Date and To Date");
+            return;
+        }
+
+        window.location.href = `/export/exit/${status}/?from_date=${from}&to_date=${to}`;
+    }
+
+    function downloadAllExits() {
+        let from = document.getElementById("exit_from_date").value;
+        let to = document.getElementById("exit_to_date").value;
+
+        let url = '/export/all-exits/';
+        if (from && to) {
+            url += `?from_date=${from}&to_date=${to}`;
+        }
+        
+        window.location.href = url;
+    }
+
+ 
+function downloadChangeRequests() {
+  window.location.href = "{% url 'export_change_requests_excel' %}";
+}
+ 
+</script>
+
+{% endblock %}

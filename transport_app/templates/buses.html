@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block content %}
+{% load static %}
+<!-- NAVBAR -->
+
+
+<section class="min-h-screen bg-gradient-to-br from-blue-50 via-gray-50 to-white py-10 px-8">
+
+   <h2 class="text-2xl font-semibold mb-8 text-center text-gray-800 tracking-wide">
+    <i class="fas fa-bus-alt text-gray-700 mr-2"></i> Company Bus Availability
+  </h2>
+
+  {% if buses %}
+  <div class="overflow-hidden rounded-none border border-gray-200 shadow-lg bg-white/90 backdrop-blur-md">
+    <table class="min-w-full text-sm text-gray-700">
+      
+      <!-- Table Header -->
+      <thead class="bg-[#003B73] text-white uppercase text-xs tracking-wider">
+        <tr>
+          <th class="px-5 py-3 font-medium text-left">Route Number</th>
+          <th class="px-5 py-3 font-medium text-left">Route Name</th>
+          <th class="px-5 py-3 font-medium text-left">Capacity</th>
+          <th class="px-5 py-3 font-medium text-left">Stop Information</th>
+          {% comment %} <th class="px-5 py-3 font-medium text-left">Status</th> {% endcomment %}
+          <th class="px-5 py-3 font-medium text-left">Available Seats</th>
+
+        </tr>
+      </thead>
+
+      <!-- Table Body -->
+      <tbody>
+        {% for bus in buses %}
+        {% if bus.is_active == 1%}
+        <tr class="
+          border-b last:border-0 transition-all duration-200 
+          {% if bus.is_active == 1 %}
+            bg-white hover:bg-blue-50
+        
+          {% endif %}
+          ">
+          
+          <!-- Bus No -->
+          <td class="px-5 py-3 font-semibold text-[#003B73] whitespace-nowrap flex items-center gap-2">
+            <i class="fas fa-bus {% if bus.is_active == 1 %}text-[#003B73] {% endif %}"></i>
+            {{ bus.route_number }}
+          </td>
+
+          <!-- Stop -->
+          <td class="px-5 py-3 text-gray-800 whitespace-nowrap">{{ bus.route_name }}</td>
+
+          <!-- Pickup -->
+          <td class="px-5 py-3 text-gray-700 whitespace-nowrap">
+             {{ bus.capacity }}
+          </td>
+
+          <!-- Drop -->
+            <td class="px-5 py-3 text-gray-700 whitespace-nowrap">
+            <button type="button"
+                        onclick="toggleStops('{{ bus.id }}')"
+                        class="text-black-600 font-semibold">
+                    Show Stops
+                </button>
+
+            </td>
+            
+
+          <!-- Status -->
+          {% comment %} <td class="px-5 py-3 whitespace-nowrap">
+            {% if bus.is_active == 1 %}
+              <span class="inline-flex items-center px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                <i class="fas fa-check-circle mr-1"></i> Active
+              </span>
+            {% else %}
+              <span class="inline-flex items-center px-3 py-1 bg-red-200 text-red-800 text-xs font-medium rounded-full">
+                <i class="fas fa-exclamation-circle mr-1"></i> Inactive
+              </span>
+            {% endif %}
+          </td> {% endcomment %}
+
+             <td class="px-5 py-3 text-gray-700 whitespace-nowrap">
+             {{ bus.remaining_seats}}
+          </td>
+        </tr>
+        {% comment %} {% endfor %} {% endcomment %}
+
+       <tr id="stops-{{ bus.id }}" style="display:none; background:#f9fafb;">
+            <td colspan="6" class="p-4 border text-left">
+
+                <b>Stops:</b>
+
+                <div class="mt-3 overflow-hidden rounded-lg border border-gray-200 shadow-sm">
+    <table class="min-w-full text-sm text-gray-700 bg-white">
+
+        <thead class="bg-gray-100 text-gray-700 uppercase text-xs tracking-wider">
+            <tr>
+                <th class="px-4 py-2 text-left">Stop Name</th>
+                <th class="px-4 py-2 text-left">Pickup Time</th>
+                <th class="px-4 py-2 text-left">Drop Time</th>
+            </tr>
+        </thead>
+
+        <tbody>
+           <!-- Change this line in your template -->
+            {% for stop in bus.active_stops %}
+            <tr class="border-t hover:bg-gray-50 transition">
+                <td class="px-4 py-2 font-medium text-gray-800">
+                    {{ stop.stop_name }}
+                </td>
+                <td class="px-4 py-2">
+                    {{ stop.pickup_time }}
+                </td>
+                <td class="px-4 py-2">
+                    {{ stop.drop_time }}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="px-4 py-3 text-center text-gray-500">
+                    No stops added.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+</div>
+
+            </td>
+        </tr>
+        {%endif%}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <!-- Empty State -->
+  <div class="text-center py-20">
+    <img src="https://cdn-icons-png.flaticon.com/512/8140/8140730.png" alt="No buses" class="mx-auto w-24 mb-4 opacity-70">
+    <p class="text-gray-500 text-lg font-medium">No buses available at the moment.</p>
+  </div>
+  {% endif %}
+</section>
+
+<style>
+/*  Clean table look */
+table {
+  border-collapse: collapse;
+}
+
+/* Subtle shadow under header */
+thead {
+  box-shadow: 0 2px 6px rgba(0, 59, 115, 0.15);
+}
+
+/* Smooth hover effect */
+tbody tr {
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+/* Compact spacing and alignment */
+td, th {
+  vertical-align: middle;
+}
+
+/* Remove scrollbar overflow */
+section {
+  overflow-x: hidden;
+}
+
+/* Professional neutral background */
+body {
+  background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 100%);
+}
+</style>
+
+<script>
+function toggleStops(busId) {
+    var row = document.getElementById("stops-" + busId);
+    row.style.display =
+        (row.style.display === "none") ? "table-row" : "none";
+}
+</script>
+{% endblock %}
+
+

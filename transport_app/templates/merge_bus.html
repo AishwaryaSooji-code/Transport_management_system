@@ -1,0 +1,286 @@
+{% extends "admin_dashboard.html" %}
+{% block content %}
+
+<div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <h2 class="text-2xl font-semibold text-[#003B73] flex items-center gap-2">
+        <i class="fa fa-code-branch"></i> Reallocate Selected Employees
+    </h2>
+</div>
+
+<div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+
+    <label class="block mb-2 font-medium">Select Source Bus</label>
+    <select id="sourceBus" class="w-full border p-2 rounded mb-4" onchange="loadEmployees()">
+        <option value="">-- Select Source Bus --</option>
+        {% for bus in buses %}
+        {% if bus.is_deleted == 0 %}
+        <option value="{{ bus.id }}">{{ bus.route_name }} ({{ bus.route_number }})</option>
+        {% endif %}
+        {% endfor %}
+    </select>
+
+    <label class="block mb-2 font-medium">Select Target Bus</label>
+    <select id="targetBus" class="w-full border p-2 rounded mb-4" onchange="loadTargetStops()">
+        <option value="">-- Select Target Bus --</option>
+        {% for bus in buses %}
+        {% if bus.is_deleted == 0 %}
+        <option value="{{ bus.id }}">{{ bus.route_name }} ({{ bus.route_number }})</option>
+        {% endif %}
+        {% endfor %}
+    </select>
+
+    <label class="block mb-2 font-medium">Select Target Stop</label>
+    <select id="targetStop" class="w-full border p-2 rounded mb-4">
+        <option value="">-- Select Target Stop --</option>
+    </select>
+
+    <label class="block mb-2 font-medium">Effective Date</label>
+    <input type="date" id="effective_date" class="border p-2 rounded w-full mb-4">
+
+    <button onclick="executeSelectedMerge()"
+        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded transition">
+        Reallocate Selected Employees
+    </button>
+</div>
+
+<!-- Employee Table -->
+<div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <h2 class="text-xl font-semibold mb-4 text-gray-800">Active Employees in Source Bus</h2>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-600">
+            <thead class="text-xs uppercase bg-gray-100 text-gray-700">
+                <tr>
+                    <th class="px-6 py-3">
+                        <input type="checkbox" onclick="toggleAll(this)">
+                    </th>
+                    <th class="px-6 py-3">Employee ID</th>
+                    <th class="px-6 py-3">Name</th>
+                    <th class="px-6 py-3">Route</th>
+                    <th class="px-6 py-3">Stop</th>
+                </tr>
+            </thead>
+            <tbody id="employeeTable">
+                <tr>
+                    <td colspan="5" class="text-center py-6 text-gray-400">
+                        Select source bus to load employees
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <h2 class="text-xl font-semibold mb-4 text-gray-800">Merge History</h2>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-gray-600">
+            <thead class="text-xs uppercase bg-gray-100 text-gray-700">
+                <tr>
+                    <th class="px-6 py-3">#</th>
+                    <th class="px-6 py-3">Source Bus</th>
+                    <th class="px-6 py-3">Target Bus</th>
+                    <th class="px-6 py-3">Affected Employees</th>
+                    <th class="px-6 py-3">Merged By</th>
+                    <th class="px-6 py-3">Effective Date</th>
+                    <th class="px-6 py-3">Merged At</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for log in merge_logs %}
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-6 py-4">{{ forloop.counter }}</td>
+
+                    <td class="px-6 py-4">
+                        {{ log.source_bus.route_name }} ({{ log.source_bus.route_number }})
+                    </td>
+
+                    <td class="px-6 py-4">
+                        {{ log.target_bus.route_name }} ({{ log.target_bus.route_number }})
+                    </td>
+
+                    <td class="px-6 py-4 font-semibold text-blue-700">
+                        {{ log.affected_employees }}
+                    </td>
+
+                    <td class="px-6 py-4">{{ log.merged_by }}</td>
+
+                    <td class="px-6 py-4">{{ log.effective_date }}</td>
+
+                    <td class="px-6 py-4">
+                        {{ log.merged_at|date:"d M Y, h:i A" }}
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center py-6 text-gray-400">
+                        No merge history available
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Loader -->
+<div id="loader" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white p-6 rounded-lg shadow text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-t-4 border-blue-600 mx-auto mb-4"></div>
+        <p class="font-medium">Processing merge... Please wait</p>
+    </div>
+</div>
+
+<script>
+function toggleAll(source) {
+    let checkboxes = document.querySelectorAll(".empCheckbox");
+    checkboxes.forEach(cb => cb.checked = source.checked);
+}
+
+function loadTargetStops() {
+
+    let targetBus = document.getElementById("targetBus").value;
+
+    if (!targetBus) {
+        document.getElementById("targetStop").innerHTML =
+            `<option value="">-- Select Target Stop --</option>`;
+        return;
+    }
+
+    fetch("{% url 'get_bus_stops' %}?bus_id=" + targetBus)
+        .then(res => res.json())
+        .then(data => {
+
+            let options = `<option value="">-- Select Target Stop --</option>`;
+
+            data.stops.forEach(stop => {
+                options += `<option value="${stop.id}">${stop.stop_name}</option>`;
+            });
+
+            document.getElementById("targetStop").innerHTML = options;
+        })
+        .catch(() => alert("Error loading stops"));
+}
+
+function loadEmployees() {
+
+    let sourceBus = document.getElementById("sourceBus").value;
+
+    if (!sourceBus) {
+        document.getElementById("employeeTable").innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center py-6 text-gray-400">
+                    Select source bus to load employees
+                </td>
+            </tr>`;
+        return;
+    }
+
+    fetch("{% url 'get_bus_employees' %}?bus_id=" + sourceBus)
+        .then(res => res.json())
+        .then(data => {
+
+            let html = "";
+
+            if (data.employees.length === 0) {
+                html = `
+                    <tr>
+                        <td colspan="5" class="text-center py-6 text-gray-400">
+                            No active employees found
+                        </td>
+                    </tr>`;
+            } else {
+                data.employees.forEach(emp => {
+                    html += `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="px-6 py-4">
+                                <input type="checkbox" class="empCheckbox" value="${emp.id}">
+                            </td>
+                            <td class="px-6 py-4">${emp.employee_id}</td>
+                            <td class="px-6 py-4">${emp.name}</td>
+                            <td class="px-6 py-4">${emp.route_name}</td>
+                            <td class="px-6 py-4">${emp.stop_name}</td>
+                        </tr>`;
+                });
+            }
+
+            document.getElementById("employeeTable").innerHTML = html;
+        })
+        .catch(() => alert("Error loading employees"));
+}
+
+function executeSelectedMerge() {
+
+    let sourceBus = document.getElementById("sourceBus").value;
+    let targetBus = document.getElementById("targetBus").value;
+    let targetStop = document.getElementById("targetStop").value;
+    let effectiveDate = document.getElementById("effective_date").value;
+
+    if (!sourceBus) {
+        alert("Please select source bus.");
+        return;
+    }
+
+    if (!targetBus) {
+        alert("Please select target bus.");
+        return;
+    }
+
+    if (!targetStop) {
+        alert("Please select target stop.");
+        return;
+    }
+
+    if (!effectiveDate) {
+        alert("Please select effective date.");
+        return;
+    }
+
+    let selectedEmployees = [];
+    document.querySelectorAll(".empCheckbox:checked").forEach(cb => {
+        selectedEmployees.push(cb.value);
+    });
+
+    if (selectedEmployees.length === 0) {
+        alert("Please select at least one employee.");
+        return;
+    }
+
+    document.getElementById("loader").classList.remove("hidden");
+
+    fetch("{% url 'merge_selected_employees' %}", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body:
+            "source_bus=" + encodeURIComponent(sourceBus) +
+            "&target_bus=" + encodeURIComponent(targetBus) +
+            "&target_stop=" + encodeURIComponent(targetStop) +
+            "&effective_date=" + encodeURIComponent(effectiveDate) +
+            "&employees=" + encodeURIComponent(selectedEmployees.join(","))
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.error);
+        }
+    })
+    .catch(() => {
+        alert("Server error");
+    })
+    .finally(() => {
+        document.getElementById("loader").classList.add("hidden");
+    });
+}
+</script>
+
+{% endblock %}

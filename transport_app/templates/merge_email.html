@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <p>Dear {{ employee.name }},</p>
+
+    <p>Your bus has been merged.</p>
+
+    <p>
+        <strong>Old Bus:</strong> {{ source_bus.route_name }} ({{ source_bus.route_number}}) <br>
+        <strong>New Bus:</strong> {{ target_bus.route_name }} ({{ target_bus.route_number}})
+    </p>
+
+    <p>
+        <strong>Effective From:</strong> {{ effective_date }}
+    </p>
+
+    <p>Thank you.</p>
+</body>
+</html>

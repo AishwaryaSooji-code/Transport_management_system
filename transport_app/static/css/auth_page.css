@@ -1,0 +1,117 @@
+body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #fbecec, #f4dbda);
+}
+
+/* Center container */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* Card */
+.auth-card {
+    width: 100%;
+    max-width: 430px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 18px;
+    padding: 35px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0px 12px 35px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(10px);
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Title */
+.auth-title {
+    font-size: 24px;
+    font-weight: 800;
+    text-align: center;
+    margin-bottom: 8px;
+    color:#a71917;;
+}
+
+/* Subtitle */
+.auth-subtitle {
+    text-align: center;
+    font-size: 14px;
+    color: #64748b;
+    margin-bottom: 25px;
+}
+
+/* Form */
+.auth-form label {
+    font-weight: 600;
+    font-size: 14px;
+    color: #334155;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.auth-form input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 14px;
+    margin-bottom: 18px;
+    transition: 0.2s;
+    outline: none;
+    background: white;
+}
+
+.auth-form input:focus {
+    border-color:#a71917;;
+    box-shadow: 0px 0px 0px 4px rgba(37, 99, 235, 0.15);
+}
+
+/* Button */
+.auth-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg,#a4312f, #a71917);
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.auth-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0px 8px 18px rgba(37, 99, 235, 0.35);
+}
+
+/* Messages */
+.auth-messages {
+    margin-top: 15px;
+}
+
+.auth-messages p {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    margin: 6px 0;
+}
+
+/* Animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+}

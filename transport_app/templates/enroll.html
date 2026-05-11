@@ -1,0 +1,868 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Bus Enrollment{% endblock %}
+{% block content %}
+
+<section class="pt-28 pb-10 glass-bg flex items-start justify-center">
+  <div class="max-w-4xl w-full mx-auto glass-form shadow-2xl rounded-none border overflow-hidden">
+
+    <!-- Header -->
+    <div class="bg-[#003B73] text-white py-3 px-8 flex justify-between items-center">
+      <div>
+        <h2 class="text-2xl font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-bus"></i>
+          {% if mode == "change" %}
+            Change Request Form
+          {% else %}
+            Company Bus Enrollment
+          {% endif %}
+        </h2>
+        <p class="text-xs opacity-90">
+          {% if mode == "change" %}
+            Your details are auto-filled. Select change type and update allowed fields only.
+          {% else %}
+            Fill in your details carefully for admin approval.
+          {% endif %}
+        </p>
+      </div>
+      <img src="{% static 'images/AEQUS_logo.svg.png' %}" class="w-20 h-16 rounded-none bg-white p-2">
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" class="p-6" id="enrollmentForm" novalidate>
+      {% csrf_token %}
+      
+      <!-- Error Message Display -->
+      {% if error %}
+      <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+        <i class="fa-solid fa-circle-exclamation mr-2"></i> {{ error }}
+      </div>
+      {% endif %}
+
+      <!-- Auto-filled Info Notice -->
+      {% if auto_filled_name %}
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-info-circle text-blue-500"></i>
+          <span class="text-sm text-blue-700">
+            Your name, email, and phone number are auto-filled from your registration.
+          </span>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- ===================== CHANGE REQUEST DROPDOWN (ONLY MODE CHANGE) ===================== -->
+      {% if mode == "change" %}
+      <div class="mb-6">
+        <label class="label">Select Change Type <span class="req">*</span></label>
+        <select id="raise_type" name="raise_type" class="input-field" onchange="handleRaiseRequest()">
+          <option value="">Select Change</option>
+          <option value="change_bus">Change Bus</option>
+          <option value="change_entity">Change Entity</option>
+        </select>
+
+        <div class="note-text mt-4">
+          <b>Note:</b> Your data is auto-filled from your accepted enrollment.
+          Select change type to edit only allowed fields.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Tabs -->
+      <div class="flex border-b mb-6">
+        <button type="button" onclick="showTab(1)" class="tab-btn active-tab" id="tab1Btn">Personal Info</button>
+        <button type="button" onclick="showTab(2)" class="tab-btn" id="tab2Btn">Work & Address Info</button>
+        <button type="button" onclick="showTab(3)" class="tab-btn" id="tab3Btn">Preferred Bus</button>
+      </div>
+
+      <div class="tab-wrapper">
+
+        <!-- TAB 1 -->
+        <div id="tab1" class="tab-content active">
+          <div class="grid md:grid-cols-2 gap-4">
+
+            <div>
+              <label class="label">Role <span class="req">*</span></label>
+              <select name="role" id="role" class="input-field" onchange="toggleEmpFields()">
+                <option value="">Select Role</option>
+                <option value="Employee" {% if existing_enrollment and existing_enrollment.role == "Employee" %}selected{% endif %}>Employee</option>
+                <option value="Other" {% if existing_enrollment and existing_enrollment.role == "Other" %}selected{% endif %}>Other</option>
+                <option value="New Joinee" {% if existing_enrollment and existing_enrollment.role == "New Joinee" %}selected{% endif %}>New Joinee</option>
+              </select>
+            </div>
+
+            <div id="empIdField">
+              <label class="label">Employee ID <span class="req">*</span></label>
+              <input type="text" name="emp_id" id="emp_id" class="input-field"
+                value="{{ existing_enrollment.emp_id|default:'' }}">
+            </div>
+
+            <div id="designationField">
+              <label class="label">Designation <span class="req">*</span></label>
+              <input type="text" name="designation" id="designation" class="input-field"
+                value="{{ existing_enrollment.designation|default:'' }}">
+            </div>
+
+            <div id="subRoleField" class="hidden">
+              <label class="label">Sub Role <span class="req">*</span></label>
+              <select name="sub_role" id="sub_role" class="input-field">
+                <option value="">Select Sub Role</option>
+                <option {% if existing_enrollment and existing_enrollment.sub_role == "Intern" %}selected{% endif %}>Intern</option>
+                <option {% if existing_enrollment and existing_enrollment.sub_role == "Consultant" %}selected{% endif %}>Consultant</option>
+                <option {% if existing_enrollment and existing_enrollment.sub_role == "Audit" %}selected{% endif %}>Audit</option>
+                <option {% if existing_enrollment and existing_enrollment.sub_role == "Visitor" %}selected{% endif %}>Visitor</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="label">Full Name <span class="req">*</span></label>
+              <input type="text" 
+                name="name" 
+                id="name" 
+                class="input-field"
+                value="{% if auto_filled_name %}{{ auto_filled_name }}{% elif existing_enrollment %}{{ existing_enrollment.name }}{% endif %}"
+                {% if auto_filled_name or existing_enrollment %}readonly{% endif %}>
+              {% if auto_filled_name %}
+              <small class="text-gray-500 text-xs">Auto-filled from your profile</small>
+              {% endif %}
+            </div>
+
+            <div>
+              <label class="label">Photo {% if mode != "change" %}<span class="req">*</span>{% endif %}</label>
+              <input type="file" name="photo" accept="image/*" class="input-field" id="photo">
+              <small class="text-gray-500 text-xs">Max size: 1MB (JPG, JPEG, PNG)</small>
+            </div>
+
+            <div>
+              <label class="label">Date of Birth <span class="req">*</span></label>
+              <input type="date" name="dob" id="dob" class="input-field"
+                value="{{ existing_enrollment.dob|date:'Y-m-d' }}">
+            </div>
+
+            <div>
+              <label class="label">Gender <span class="req">*</span></label>
+              <select name="gender" id="gender" class="input-field">
+                <option value="">Select Gender</option>
+                <option {% if existing_enrollment and existing_enrollment.gender == "Male" %}selected{% endif %}>Male</option>
+                <option {% if existing_enrollment and existing_enrollment.gender == "Female" %}selected{% endif %}>Female</option>
+                <option {% if existing_enrollment and existing_enrollment.gender == "Other" %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="label">Email <span class="req">*</span></label>
+              <input type="email" 
+                name="email" 
+                id="email" 
+                class="input-field"
+                value="{% if auto_filled_email %}{{ auto_filled_email }}{% elif existing_enrollment %}{{ existing_enrollment.email }}{% endif %}"
+                {% if auto_filled_email or existing_enrollment %}readonly{% endif %}>
+              {% if auto_filled_email %}
+              <small class="text-gray-500 text-xs">Auto-filled from your profile</small>
+              {% endif %}
+            </div>
+
+            <div>
+              <label class="label">Contact Number <span class="req">*</span></label>
+              <div class="phone-wrapper" id="phone_wrapper">
+                <select name="country_code" id="country_code" class="country-code"
+                  {% if auto_filled_phone or existing_enrollment %}disabled{% endif %}>
+                  <option value="+91" {% if auto_filled_country_code == "+91" or existing_enrollment.country_code == "+91" %}selected{% endif %}>+91</option>
+                  <option value="+1" {% if auto_filled_country_code == "+1" or existing_enrollment.country_code == "+1" %}selected{% endif %}>+1</option>
+                  <option value="+44" {% if auto_filled_country_code == "+44" or existing_enrollment.country_code == "+44" %}selected{% endif %}>+44</option>
+                  <option value="+971" {% if auto_filled_country_code == "+971" or existing_enrollment.country_code == "+971" %}selected{% endif %}>+971</option>
+                  <option value="+61" {% if auto_filled_country_code == "+61" or existing_enrollment.country_code == "+61" %}selected{% endif %}>+61</option>
+                </select>
+                <div class="divider-line"></div>
+                <input type="text" 
+                  name="contact_no" 
+                  id="contact_no" 
+                  class="phone-input"
+                  value="{% if auto_filled_phone %}{{ auto_filled_phone }}{% elif existing_enrollment %}{{ existing_enrollment.contact_no }}{% endif %}"
+                  placeholder="Enter phone number"
+                  {% if auto_filled_phone or existing_enrollment %}readonly{% endif %}>
+              </div>
+              {% if auto_filled_phone %}
+              <small class="text-gray-500 text-xs">Auto-filled from your profile</small>
+              {% endif %}
+              <div id="phoneErrorContainer"></div>
+            </div>
+
+          </div>
+
+          <div class="note-text">
+            <b>Note:</b> All fields marked (*) are mandatory.
+          </div>
+        </div>
+
+        <!-- TAB 2 -->
+        <div id="tab2" class="tab-content">
+          <div class="grid md:grid-cols-2 gap-4">
+
+            <div>
+              <label class="label">Entity <span class="req">*</span></label>
+              <input type="text" name="entity" id="entity" class="input-field"
+                value="{{ existing_enrollment.entity|default:'' }}">
+            </div>
+
+            <div>
+              <label class="label">Department <span class="req">*</span></label>
+              <input type="text" name="department" id="department" class="input-field"
+                value="{{ existing_enrollment.department|default:'' }}">
+            </div>
+
+            <div>
+              <label class="label">Date of Transport Avail<span class="req">*</span></label>
+              <input type="date" name="date_of_transport_avail" id="date_of_transport_avail" class="input-field"
+                value="{{ existing_enrollment.date_of_transport_avail|date:'Y-m-d' }}" readonly>
+            </div>
+
+            <div>
+              <label class="label">Working Type <span class="req">*</span></label>
+              <select name="working_type" id="working_type" class="input-field">
+                <option value="">Working Type</option>
+                <option value="General" {% if existing_enrollment and existing_enrollment.working_type == "General" %}selected{% endif %}>General</option>
+                <option value="Shift" {% if existing_enrollment and existing_enrollment.working_type == "Shift" %}selected{% endif %}>Shift</option>
+              </select>
+            </div>
+
+            <div id="shiftDiv" style="display:none;">
+              <label class="label">Select Shift <span class="req">*</span></label>
+              <select name="shift" id="shift" class="input-field">
+                <option value="">Select Shift</option>
+                <option value="1" {% if existing_enrollment and existing_enrollment.shift == "1" %}selected{% endif %}>Shift 1</option>
+                <option value="2" {% if existing_enrollment and existing_enrollment.shift == "2" %}selected{% endif %}>Shift 2</option>
+                <option value="3" {% if existing_enrollment and existing_enrollment.shift == "3" %}selected{% endif %}>Shift 3</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="label">Present Address <span class="req">*</span></label>
+              <textarea name="present_address" id="present_address" class="input-field textarea-field">{{ existing_enrollment.present_address|default:'' }}</textarea>
+            </div>
+
+            <div>
+              <label class="label">Permanent Address <span class="req">*</span></label>
+              <textarea name="permanent_address" id="permanent_address" class="input-field textarea-field">{{ existing_enrollment.permanent_address|default:'' }}</textarea>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TAB 3 -->
+        <div id="tab3" class="tab-content">
+          <div class="grid md:grid-cols-2 gap-4">
+
+            <div>
+              <label class="label">Preferred Route <span class="req">*</span></label>
+              <select id="bus" name="bus" class="input-field">
+                <option value="">Select Preferred Route</option>
+                {% for bus in buses %}
+                  <option value="{{ bus.id }}"
+                    {% if existing_enrollment and existing_enrollment.bus_id == bus.id %}
+                      selected
+                    {% endif %}
+                  >
+                    {{ bus.route_name }} ({{ bus.route_number }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div>
+              <label class="label">Select Stop <span class="req">*</span></label>
+              <select name="stop" id="stop" class="input-field">
+                <option value="">Select Stop</option>
+                {% if existing_enrollment and existing_enrollment.stop %}
+                  <option value="{{ existing_enrollment.stop.id }}" selected>
+                    {{ existing_enrollment.stop.stop_name }}
+                  </option>
+                {% endif %}
+              </select>
+            </div>
+
+          </div>
+
+          <div class="flex items-center gap-2 text-sm pt-4">
+            <input type="checkbox" id="agree" name="agree">
+            <label for="agree">
+              I agree to the
+              <a href="{% url 'rules' %}" class="underline text-[#003B73]">
+                transport rules & regulations
+              </a>. <span class="req">*</span>
+            </label>
+          </div>
+
+          <div class="text-center pt-6">
+            <button type="submit" id="submitBtn"
+              class="bg-[#003B73] hover:bg-[#004C99] text-white px-8 py-2.5 rounded-lg shadow-md">
+              <i class="fa-solid fa-paper-plane mr-1"></i>
+              {% if mode == "change" %}
+                Submit Change Request
+              {% else %}
+                Submit Application
+              {% endif %}
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.glass-bg {
+  background: linear-gradient(135deg, #c9d6ff 0%, #e2e2e2 100%);
+}
+.glass-form {
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(12px);
+}
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: block;
+  color: #374151;
+}
+.input-field {
+  width: 100%;
+  height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  font-size: 0.95rem;
+  transition: 0.2s ease;
+}
+.input-field:focus {
+  outline: none;
+  border-color: #003B73;
+  box-shadow: 0 0 0 2px rgba(0, 59, 115, 0.2);
+}
+.textarea-field {
+  height: 100px !important;
+  resize: none;
+}
+.tab-wrapper {
+  position: relative;
+  min-height: 600px;
+}
+.tab-content {
+  position: absolute;
+  width: 100%;
+  top: 0;
+  left: 0;
+  display: none;
+}
+.tab-content.active {
+  display: block;
+  position: relative;
+}
+.tab-btn {
+  padding: 10px 20px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+}
+.active-tab {
+  border-bottom: 3px solid #003B73;
+  color: #003B73;
+}
+.field-error {
+  color: #dc2626 !important;
+  font-size: 0.75rem !important;
+  margin-top: 0.25rem !important;
+  display: block !important;
+}
+.border-red-500 {
+  border-color: #ef4444 !important;
+  border-width: 2px !important;
+}
+.req {
+  color: red;
+  font-weight: bold;
+}
+.phone-wrapper {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+  background: white;
+  height: 44px;
+}
+.country-code {
+  border: none;
+  outline: none;
+  padding: 10px;
+  font-weight: 600;
+  background: #f9fafb;
+  width: 90px;
+  cursor: pointer;
+  height: 44px;
+}
+.divider-line {
+  width: 1px;
+  height: 28px;
+  background: #d1d5db;
+}
+.phone-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  padding: 10px 12px;
+  height: 44px;
+}
+.phone-wrapper.border-red-500 {
+  border: 2px solid #ef4444 !important;
+}
+.note-text {
+  font-size: 14px;
+  color: #444;
+  background: #fff3cd;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #ffeeba;
+  width: 100%;
+  margin-top: 25px;
+  font-weight: 500;
+}
+.hidden {
+  display: none;
+}
+</style>
+
+<!-- ==================== TAB SCRIPT ==================== -->
+<script>
+let currentTab = 1;
+
+function showTab(tabNumber) {
+  const current = document.getElementById("tab" + currentTab);
+  const next = document.getElementById("tab" + tabNumber);
+
+  current.classList.remove("active");
+  next.classList.add("active");
+
+  document.querySelectorAll(".tab-btn").forEach(btn =>
+    btn.classList.remove("active-tab")
+  );
+
+  document.getElementById("tab" + tabNumber + "Btn").classList.add("active-tab");
+
+  currentTab = tabNumber;
+}
+</script>
+
+<!-- ==================== BUS STOP AJAX ==================== -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const busSelect = document.getElementById("bus");
+    const stopSelect = document.getElementById("stop");
+
+    if (busSelect) {
+        busSelect.addEventListener("change", function () {
+            const busId = this.value;
+
+            stopSelect.innerHTML = '<option value="">Loading...</option>';
+
+            if (!busId) {
+                stopSelect.innerHTML = '<option value="">Select Stop</option>';
+                return;
+            }
+
+            fetch(`/ajax/load-stops/?bus_id=${busId}`)
+                .then(response => response.json())
+                .then(data => {
+                    stopSelect.innerHTML = '<option value="">Select Stop</option>';
+                    data.forEach(stop => {
+                        stopSelect.innerHTML += `<option value="${stop.id}">${stop.stop_name}</option>`;
+                    });
+                })
+                .catch(error => {
+                    console.error("Error loading stops:", error);
+                    stopSelect.innerHTML = '<option value="">Error loading stops</option>';
+                });
+        });
+    }
+});
+</script>
+
+<!-- ==================== ROLE SCRIPT ==================== -->
+<script>
+function toggleEmpFields() {
+  var role = document.getElementById("role").value;
+  var empIdField = document.getElementById("empIdField");
+  var designationField = document.getElementById("designationField");
+  var subRoleField = document.getElementById("subRoleField");
+
+  if (role === "Employee") {
+    empIdField.style.display = "block";
+    designationField.style.display = "block";
+    subRoleField.style.display = "none";
+  } 
+  else if (role === "Other") {
+    empIdField.style.display = "none";
+    designationField.style.display = "none";
+    subRoleField.style.display = "block";
+  } 
+  else {
+    empIdField.style.display = "none";
+    designationField.style.display = "none";
+    subRoleField.style.display = "none";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+  toggleEmpFields();
+});
+</script>
+
+<!-- ==================== CHANGE REQUEST LOCK/UNLOCK ==================== -->
+<script>
+function lockAllFields() {
+  document.querySelectorAll("input, textarea, select").forEach(field => {
+    if (field.name === "csrfmiddlewaretoken") return;
+    if (field.id === "raise_type") return;
+    if (field.id === "submitBtn") return;
+    if (field.id === "agree") return;
+
+    field.disabled = true;
+    field.readOnly = true;
+    field.style.background = "#f3f4f6";
+    field.style.cursor = "not-allowed";
+  });
+}
+
+function unlockField(fieldId) {
+  let field = document.getElementById(fieldId);
+  if (field) {
+    field.disabled = false;
+    field.readOnly = false;
+    field.style.background = "white";
+    field.style.cursor = "pointer";
+  }
+}
+
+function handleRaiseRequest() {
+  let type = document.getElementById("raise_type").value;
+  lockAllFields();
+
+  if (type === "change_bus") {
+    unlockField("bus");
+    unlockField("stop");
+    document.getElementById("agree").disabled = false;
+    showTab(3);
+  }
+
+  if (type === "change_entity") {
+    unlockField("entity");
+    document.getElementById("agree").disabled = false;
+    showTab(2);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  let mode = "{{ mode }}";
+  if (mode === "change") {
+    lockAllFields();
+    unlockField("raise_type");
+    document.getElementById("agree").disabled = false;
+  }
+});
+</script>
+
+<!-- ==================== VALIDATION SCRIPT ==================== -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dojInput = document.getElementById("date_of_transport_avail");
+    if (dojInput && !dojInput.value) {
+        let today = new Date();
+        let dd = String(today.getDate()).padStart(2, '0');
+        let mm = String(today.getMonth() + 1).padStart(2, '0');
+        let yyyy = today.getFullYear();
+        dojInput.value = yyyy + "-" + mm + "-" + dd;
+    }
+
+    const workingType = document.getElementById("working_type");
+    const shiftDiv = document.getElementById("shiftDiv");
+    const shiftSelect = document.getElementById("shift");
+
+    function toggleShiftDropdown() {
+        if (workingType.value === "Shift") {
+            shiftDiv.style.display = "block";
+        } else {
+            shiftDiv.style.display = "none";
+            shiftSelect.value = "";
+        }
+    }
+
+    if (workingType) {
+        workingType.addEventListener("change", toggleShiftDropdown);
+        toggleShiftDropdown();
+    }
+
+    const form = document.getElementById("enrollmentForm");
+    if (!form) return;
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+        clearAllErrors();
+
+        let mode = "{{ mode }}";
+
+        // ==================== CHANGE MODE VALIDATION ====================
+        if (mode === "change") {
+            const raiseType = document.getElementById("raise_type");
+            if (!raiseType.value) {
+                showFieldError(raiseType, "Please select change type");
+                raiseType.focus();
+                return;
+            }
+
+            if (raiseType.value === "change_entity") {
+                const entity = document.getElementById("entity");
+                if (!entity.value.trim()) {
+                    showFieldError(entity, "Entity is required");
+                    showTab(2);
+                    return;
+                }
+            }
+
+            if (raiseType.value === "change_bus") {
+                const bus = document.getElementById("bus");
+                const stop = document.getElementById("stop");
+                if (!bus.value) {
+                    showFieldError(bus, "Bus is required");
+                    showTab(3);
+                    return;
+                }
+                if (!stop.value) {
+                    showFieldError(stop, "Stop is required");
+                    showTab(3);
+                    return;
+                }
+            }
+
+            const agree = document.getElementById("agree");
+            if (!agree.checked) {
+                showFieldError(agree, "You must agree to rules");
+                showTab(3);
+                return;
+            }
+
+            form.submit();
+            return;
+        }
+
+        // ==================== NORMAL ENROLLMENT VALIDATION ====================
+        const tab1Empty = validateTab1();
+        const tab2Empty = validateTab2();
+        const tab3Empty = validateTab3();
+
+        if (tab1Empty.length > 0) {
+            tab1Empty.forEach(field => showFieldError(field, "This field is required"));
+            showTab(1);
+            return;
+        }
+
+        if (tab2Empty.length > 0) {
+            tab2Empty.forEach(field => showFieldError(field, "This field is required"));
+            showTab(2);
+            return;
+        }
+
+        if (tab3Empty.length > 0) {
+            tab3Empty.forEach(field => showFieldError(field, "This field is required"));
+            showTab(3);
+            return;
+        }
+
+        const photo = document.getElementById("photo");
+        if (photo && !photo.value && !"{{ existing_enrollment }}") {
+            showFieldError(photo, "Photo is required");
+            showTab(1);
+            return;
+        }
+
+        const nameInput = document.getElementById("name");
+        if (nameInput && nameInput.value) {
+            if (!/^[A-Za-z ]+$/.test(nameInput.value.trim())) {
+                showFieldError(nameInput, "Name should contain only letters and spaces");
+                showTab(1);
+                nameInput.focus();
+                return;
+            }
+        }
+
+        const phoneInput = document.getElementById("contact_no");
+        if (phoneInput && phoneInput.value && phoneInput.value.length !== 10) {
+            showFieldError(phoneInput, "Phone number must be 10 digits");
+            showTab(1);
+            phoneInput.focus();
+            return;
+        }
+
+        const emailInput = document.getElementById("email");
+        if (emailInput && emailInput.value) {
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailPattern.test(emailInput.value.trim())) {
+                showFieldError(emailInput, "Enter a valid email address");
+                showTab(1);
+                emailInput.focus();
+                return;
+            }
+        }
+
+        const dobInput = document.getElementById("dob");
+        if (dobInput && dobInput.value) {
+            let birthDate = new Date(dobInput.value);
+            let today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            let monthDiff = today.getMonth() - birthDate.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+            if (age < 18) {
+                showFieldError(dobInput, "You must be at least 18 years old");
+                showTab(1);
+                dobInput.focus();
+                return;
+            }
+        }
+
+        form.submit();
+    });
+
+    function showFieldError(field, message) {
+        if (!field) return;
+        clearFieldError(field);
+
+        if (field.id === "contact_no") {
+            document.getElementById("phone_wrapper").classList.add("border-red-500");
+            document.getElementById("phoneErrorContainer").innerHTML = `<div class="field-error">${message}</div>`;
+        } else {
+            field.classList.add('border-red-500');
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'field-error';
+            errorDiv.innerText = message;
+            if (field.parentNode) {
+                field.parentNode.insertBefore(errorDiv, field.nextSibling);
+            }
+        }
+    }
+
+    function clearFieldError(field) {
+        if (!field) return;
+        if (field.id === "contact_no") {
+            document.getElementById("phone_wrapper").classList.remove("border-red-500");
+            document.getElementById("phoneErrorContainer").innerHTML = "";
+        } else {
+            field.classList.remove('border-red-500');
+        }
+        if (field.parentNode) {
+            const nextElement = field.nextSibling;
+            if (nextElement && nextElement.classList && nextElement.classList.contains('field-error')) {
+                nextElement.remove();
+            }
+        }
+    }
+
+    function clearAllErrors() {
+        document.querySelectorAll('.field-error').forEach(el => el.remove());
+        document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
+        document.getElementById("phone_wrapper").classList.remove("border-red-500");
+        document.getElementById("phoneErrorContainer").innerHTML = "";
+    }
+
+    function validateTab1() {
+        let emptyFields = [];
+        const fields = [
+            document.getElementById('role'),
+            document.getElementById('name'),
+            document.getElementById('dob'),
+            document.getElementById('gender'),
+            document.getElementById('email'),
+            document.getElementById('contact_no')
+        ];
+        fields.forEach(field => {
+            if (!field) return;
+            if (!field.value || field.value.trim() === '') emptyFields.push(field);
+        });
+        const role = document.getElementById('role').value;
+        if (role === "Employee") {
+            if (!document.getElementById('emp_id').value) emptyFields.push(document.getElementById('emp_id'));
+            if (!document.getElementById('designation').value) emptyFields.push(document.getElementById('designation'));
+        }
+        if (role === "Other") {
+            if (!document.getElementById('sub_role').value) emptyFields.push(document.getElementById('sub_role'));
+        }
+        return emptyFields;
+    }
+
+    function validateTab2() {
+        let emptyFields = [];
+        const fields = [
+            document.getElementById('entity'),
+            document.getElementById('department'),
+            document.getElementById('date_of_transport_avail'),
+            document.getElementById('working_type'),
+            document.getElementById('present_address'),
+            document.getElementById('permanent_address')
+        ];
+        fields.forEach(field => {
+            if (field && (!field.value || field.value.trim() === '')) emptyFields.push(field);
+        });
+        const workingTypeVal = document.getElementById("working_type").value;
+        const shiftField = document.getElementById("shift");
+        if (workingTypeVal === "Shift") {
+            if (!shiftField.value) emptyFields.push(shiftField);
+        }
+        return emptyFields;
+    }
+
+    function validateTab3() {
+        let emptyFields = [];
+        const bus = document.getElementById('bus');
+        const stop = document.getElementById('stop');
+        const agree = document.getElementById('agree');
+        if (bus && !bus.value) emptyFields.push(bus);
+        if (stop && !stop.value) emptyFields.push(stop);
+        if (agree && !agree.checked) emptyFields.push(agree);
+        return emptyFields;
+    }
+});
+</script>
+
+<!-- ==================== PHOTO VALIDATION ==================== -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const photoInput = document.getElementById("photo");
+    if (photoInput) {
+        photoInput.addEventListener("change", function () {
+            const file = this.files[0];
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!["jpg", "jpeg", "png"].includes(ext)) {
+                alert("Only JPG, JPEG, PNG images allowed");
+                this.value = "";
+                return;
+            }
+            if (file.size > 1 * 1024 * 1024) {
+                alert("Photo size must be less than 1MB");
+                this.value = "";
+                return;
+            }
+        });
+    }
+});
+</script>
+
+{% if messages %}
+  {% for message in messages %}
+    <script>
+      alert("{{ message }}");
+    </script>
+  {% endfor %}
+{% endif %}
+
+{% endblock %}

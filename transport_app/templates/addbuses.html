@@ -1,0 +1,534 @@
+{% extends 'admin_dashboard.html' %}
+{% load static %}
+{% block content %}
+<div class="p-6">
+  <!-- Header -->
+<div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+        <h2 class="text-2xl font-semibold text-[#003B73] flex items-center gap-2"><i class="fa fa-bus"></i>Bus Management</h2>
+    <p class="text-sm text-gray-500 mt-1">Manage your fleet, routes and stops</p>
+  </div>
+
+  <!-- Add New Bus Card -->
+  <div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <div class="border-b border-gray-200 px-4 py-3 bg-gray-50 rounded-t-lg">
+      <h2 class="font-medium text-gray-700">➕ Add New Bus</h2>
+      <br>
+{% if messages %}
+  <div class="space-y-3 mb-5">
+    {% for message in messages %}
+      <div class="relative flex items-center justify-between p-4 rounded-lg shadow-md
+        {% if message.tags == 'success' %} bg-green-100 text-green-800 {% endif %}
+        {% if message.tags == 'error' %} bg-red-100 text-red-800 {% endif %}
+        {% if message.tags == 'warning' %} bg-yellow-100 text-yellow-800 {% endif %}
+      ">
+
+        <span class="text-sm font-medium">{{ message }}</span>
+
+        <!-- Close Button -->
+        <button onclick="this.parentElement.remove()"
+                class="ml-4 text-lg font-bold text-gray-600 hover:text-black">
+          &times;
+        </button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+    </div>
+    <div class="p-4">
+      <form method="post" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        {% csrf_token %}
+        <input type="text" name="route_number" placeholder="Route Number" 
+               class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+        <input type="text" name="route_name" placeholder="Route Name" 
+               class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+        <input type="number" name="capacity" placeholder="Capacity" min="1"
+               class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" min="0" required>
+        <div class="flex items-center space-x-2">
+          <input type="checkbox" name="is_active" id="is_active" checked 
+                 class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+          <label for="is_active" class="text-sm text-gray-600">Active</label>
+        </div>
+        <button class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm hover:bg-blue-700 transition duration-200 font-medium">
+          Add Bus
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <div class="p-3 flex items-center gap-2">
+      <span class="text-sm font-medium text-gray-600">Show:</span>
+      <button onclick="filterBuses('all')" class="filter-btn px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition duration-200" id="filter-all">All</button>
+      <button onclick="filterBuses('active')" class="filter-btn px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-200 transition duration-200" id="filter-active">Active</button>
+      <button onclick="filterBuses('deleted')" class="filter-btn px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-200 transition duration-200" id="filter-deleted">Deleted</button>
+    </div>
+  </div>
+
+  <!-- Buses Table Card -->
+  <div class="bg-white/70 backdrop-blur-md shadow-lg border border-gray-200 px-6 py-4 rounded-xl mb-6">
+    <div class="border-b border-gray-200 px-4 py-3 bg-gray-50 rounded-t-lg flex justify-between items-center">
+      <h2 class="font-medium text-gray-700">🚌 Bus List</h2>
+      <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-medium">Total: {{ buses|length }} buses</span>
+    </div>
+    
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Route Number</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Route</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Capacity</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Available</th>
+            {% comment %} <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th> {% endcomment %}
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Pickup/Drop Point</th>
+            <th class="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for bus in buses %}
+          <tr class="bus-row hover:bg-gray-50 transition duration-150 {% if bus.is_deleted %}bg-gray-50 opacity-75{% endif %}" data-status="{% if bus.is_deleted %}deleted{% else %}active{% endif %}">
+            <td class="px-4 py-3">
+              <span class="text-sm font-medium {% if bus.is_deleted %}text-gray-400{% else %}text-gray-800{% endif %}">{{ bus.route_number|default:"—" }}</span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-sm {% if bus.is_deleted %}text-gray-400{% else %}text-gray-600{% endif %}">{{ bus.route_name }}</span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-sm {% if bus.is_deleted %}text-gray-400{% else %}text-gray-600{% endif %}">{{ bus.capacity }}</span>
+            </td>
+            <td class="px-4 py-3">
+              {% if bus.is_deleted %}
+                <span class="text-sm text-gray-400">—</span>
+              {% else %}
+                {% with remaining=bus.remaining_seats %}
+                  {% if remaining <= 0 %}
+                    <span class="text-sm font-medium text-red-600 bg-red-50 px-2 py-1 rounded-full">{{ remaining }}</span>
+                  {% elif remaining <= 5 %}
+                    <span class="text-sm font-medium text-yellow-600 bg-yellow-50 px-2 py-1 rounded-full">{{ remaining }}</span>
+                  {% else %}
+                    <span class="text-sm font-medium text-green-600 bg-green-50 px-2 py-1 rounded-full">{{ remaining }}</span>
+                  {% endif %}
+                {% endwith %}
+              {% endif %}
+            </td>
+            {% comment %} <td class="px-4 py-3">
+              {% if bus.is_deleted %}
+                <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full font-medium">Deleted</span>
+              {% else %}
+                {% if bus.is_active %}
+                  <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full font-medium">Active</span>
+                {% else %}
+                  <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full font-medium">Inactive</span>
+                {% endif %}
+              {% endif %}
+            </td> {% endcomment %}
+            <td class="px-4 py-3">
+              <button onclick="toggleStops({{ bus.id }})" class="text-blue-600 hover:text-blue-800 text-sm flex items-center gap-1 group">
+                <span class="font-medium">{{ bus.stops.count }} stops</span>
+                <span class="text-xs transform group-hover:translate-y-0.5 transition-transform">▼</span>
+              </button>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex justify-center gap-2">
+                {% if bus.is_deleted %}
+                  <form method="post" action="{% url 'restore_bus' bus.id %}" class="inline">
+                    {% csrf_token %}
+                    <button class="text-green-600 hover:text-green-800 text-sm font-medium bg-green-50 px-3 py-1 rounded-md hover:bg-green-100 transition duration-200">Restore</button>
+                  </form>
+                {% else %}
+                  <button onclick="openEditModal({{ bus.id }}, '{{ bus.route_number|default:'' }}', '{{ bus.route_name }}', {{ bus.capacity }}, {{ bus.is_active|yesno:'true,false' }})" 
+                          class="text-yellow-600 hover:text-yellow-800 text-sm font-medium bg-yellow-50 px-3 py-1 rounded-md hover:bg-yellow-100 transition duration-200">Edit</button>
+                  <form method="post" action="{% url 'delete_bus' bus.id %}" class="inline" onsubmit="return confirm('Delete this bus?');">
+                    {% csrf_token %}
+                    <button class="text-red-600 hover:text-red-800 text-sm font-medium bg-red-50 px-3 py-1 rounded-md hover:bg-red-100 transition duration-200">Delete</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          
+          <!-- Stops Row -->
+          <tr id="stops-row-{{ bus.id }}" class="stops-row hidden bg-gray-50">
+            <td colspan="7" class="p-0">
+              <div class="px-8 py-4 border-t border-gray-200">
+                <div class="flex justify-between items-center mb-3">
+                  <h3 class="text-sm font-semibold text-gray-700">📍 Stops for {{ bus.route_number }}</h3>
+                  {% if not bus.is_deleted %}
+                    <button onclick="openAddStopModal({{ bus.id }})" class="text-green-600 hover:text-green-800 text-sm font-medium bg-green-50 px-3 py-1.5 rounded-md hover:bg-green-100 transition duration-200 flex items-center gap-1">
+                      <span>+</span> Add Pickup/Drop Point
+                    </button>
+                  {% endif %}
+                </div>
+                
+                {% if bus.stops.all %}
+                  <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                    <table class="w-full text-sm">
+                      <thead>
+                        <tr class="bg-gray-100 border-b border-gray-200">
+                          <th class="py-2 px-3 text-left text-xs font-semibold text-gray-600">Pickup/Drop Point Name</th>
+                          <th class="py-2 px-3 text-left text-xs font-semibold text-gray-600">Pickup</th>
+                          <th class="py-2 px-3 text-left text-xs font-semibold text-gray-600">Drop</th>
+                          <th class="py-2 px-3 text-center text-xs font-semibold text-gray-600">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for stop in bus.stops.all %}
+                        <tr class="border-b border-gray-100 last:border-0 hover:bg-gray-50 transition duration-150">
+                          <td class="py-2 px-3 {% if stop.is_deleted %}text-gray-400 line-through{% else %}text-gray-700{% endif %}">{{ stop.stop_name }}</td>
+                          <td class="py-2 px-3 {% if stop.is_deleted %}text-gray-400{% else %}text-gray-600{% endif %}">{{ stop.pickup_time|time:"H:i"|default:"—" }}</td>
+                          <td class="py-2 px-3 {% if stop.is_deleted %}text-gray-400{% else %}text-gray-600{% endif %}">{{ stop.drop_time|time:"H:i"|default:"—" }}</td>
+                          <td class="py-2 px-3 text-center">
+                            <div class="flex justify-center gap-2">
+                              {% if stop.is_deleted %}
+                                <form method="post" action="{% url 'restore_stop' stop.id %}" class="inline">
+                                  {% csrf_token %}
+                                  <button class="text-green-600 hover:text-green-800 text-xs font-medium bg-green-50 px-2 py-1 rounded hover:bg-green-100 transition duration-200">Restore</button>
+                                </form>
+                              {% else %}
+                                <button onclick="openEditStopModal({{ stop.id }})" class="text-yellow-600 hover:text-yellow-800 text-xs font-medium bg-yellow-50 px-2 py-1 rounded hover:bg-yellow-100 transition duration-200">Edit</button>
+                                <form method="post" action="{% url 'delete_stop' stop.id %}" class="inline" onsubmit="return confirm('Delete this stop?');">
+                                  {% csrf_token %}
+                                  <button class="text-red-600 hover:text-red-800 text-xs font-medium bg-red-50 px-2 py-1 rounded hover:bg-red-100 transition duration-200">Delete</button>
+                                </form>
+                              {% endif %}
+                            </div>
+                          </td>
+                        </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                {% else %}
+                  <div class="bg-white rounded-lg border border-gray-200 p-6 text-center">
+                    <p class="text-sm text-gray-400">No stops added yet. Click "Add Stop" to create one.</p>
+                  </div>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="px-4 py-8 text-center text-sm text-gray-400">No buses found. Add your first bus above.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Stop Modal -->
+  <div id="addStopModal" class="fixed inset-0 hidden items-center justify-center bg-black/50 z-50">
+    <div class="bg-white rounded-lg shadow-xl w-96">
+      <div class="border-b border-gray-200 px-4 py-3 bg-gray-50 rounded-t-lg">
+        <h3 class="text-sm font-semibold text-gray-700">➕ Add New Pick up/Drop point</h3>
+      </div>
+      <form method="post" action="{% url 'add_stop' %}" class="p-4">
+        {% csrf_token %}
+        <input type="hidden" name="bus_id" id="add_stop_bus_id">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Stop Name</label>
+            <input type="text" name="stop_name" placeholder="e.g., Main Street" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Pickup Time</label>
+              <input type="time" name="pickup_time" 
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Drop Time</label>
+              <input type="time" name="drop_time" 
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Stop Order</label>
+            <input type="number" name="stoporder" placeholder="e.g., 1, 2, 3" min="0"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" min="0">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" onclick="closeAddStopModal()" 
+                  class="px-3 py-1.5 border border-gray-300 rounded-md text-sm hover:bg-gray-50 transition duration-200">Cancel</button>
+          <button type="submit" 
+                  class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition duration-200 font-medium">Add Stop</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Bus Modal -->
+  <div id="editModal" class="fixed inset-0 hidden items-center justify-center bg-black/50 z-50">
+    <div class="bg-white rounded-lg shadow-xl w-96">
+      <div class="border-b border-gray-200 px-4 py-3 bg-gray-50 rounded-t-lg">
+        <h3 class="text-sm font-semibold text-gray-700">✏️ Edit Bus</h3>
+      </div>
+      <form id="editForm" method="post" class="p-4">
+        {% csrf_token %}
+        <input type="hidden" name="bus_id" id="edit_bus_id">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Route Number</label>
+            <input type="text" name="route_number" id="edit_route_number" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Route Name</label>
+            <input type="text" name="route_name" id="edit_route_name" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Capacity</label>
+            <input type="number" name="capacity" id="edit_capacity" min="1"
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+          </div>
+          <div class="flex items-center space-x-2">
+            <input type="checkbox" name="is_active" id="edit_is_active" 
+                   class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+            <label for="edit_is_active" class="text-sm text-gray-600">Active</label>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" onclick="closeEditModal()" 
+                  class="px-3 py-1.5 border border-gray-300 rounded-md text-sm hover:bg-gray-50 transition duration-200">Cancel</button>
+          <button type="submit" 
+                  class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition duration-200 font-medium">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Stop Modal -->
+  <div id="editStopModal" class="fixed inset-0 hidden items-center justify-center bg-black/50 z-50">
+    <div class="bg-white rounded-lg shadow-xl w-96">
+      <div class="border-b border-gray-200 px-4 py-3 bg-gray-50 rounded-t-lg">
+        <h3 class="text-sm font-semibold text-gray-700">✏️ Edit Stop</h3>
+      </div>
+      <form id="editStopForm" method="post" class="p-4">
+        {% csrf_token %}
+        <input type="hidden" name="stop_id" id="edit_stop_id">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Pick Up/Drop Point</label>
+            <input type="text" name="stop_name" id="edit_stop_name" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Pickup Time</label>
+              <input type="time" name="pickup_time" id="edit_pickup_time" 
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-gray-600 mb-1">Drop Time</label>
+              <input type="time" name="drop_time" id="edit_drop_time" 
+                     class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-gray-600 mb-1">Stop Order</label>
+            <input type="number" name="stoporder" id="edit_stoporder" 
+                   class="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" min="0">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 mt-4">
+          <button type="button" onclick="closeEditStopModal()" 
+                  class="px-3 py-1.5 border border-gray-300 rounded-md text-sm hover:bg-gray-50 transition duration-200">Cancel</button>
+          <button type="submit" 
+                  class="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition duration-200 font-medium">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  
+</div>
+
+<script>
+function openEditModal(id, busNumber, routeName, capacity, isActive) {
+  document.getElementById('edit_bus_id').value = id;
+  document.getElementById('edit_route_number').value = busNumber;
+  document.getElementById('edit_route_name').value = routeName;
+  document.getElementById('edit_capacity').value = capacity;
+  document.getElementById('edit_is_active').checked = isActive;
+  document.getElementById('editModal').classList.remove('hidden');
+  document.getElementById('editModal').classList.add('flex');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.add('hidden');
+  document.getElementById('editModal').classList.remove('flex');
+}
+
+function openAddStopModal(busId) {
+  document.getElementById('add_stop_bus_id').value = busId;
+  document.getElementById('addStopModal').classList.remove('hidden');
+  document.getElementById('addStopModal').classList.add('flex');
+}
+
+function closeAddStopModal() {
+  document.getElementById('addStopModal').classList.add('hidden');
+  document.getElementById('addStopModal').classList.remove('flex');
+}
+
+function toggleStops(busId) {
+  const stopsRow = document.getElementById('stops-row-' + busId);
+  stopsRow.classList.toggle('hidden');
+}
+
+function filterBuses(filterType) {
+  const rows = document.querySelectorAll('.bus-row');
+  const btnAll = document.getElementById('filter-all');
+  const btnActive = document.getElementById('filter-active');
+  const btnDeleted = document.getElementById('filter-deleted');
+
+  // Reset buttons
+  [btnAll, btnActive, btnDeleted].forEach(btn => {
+    btn.className = 'filter-btn px-3 py-1.5 bg-gray-100 text-gray-700 rounded-md text-sm font-medium hover:bg-gray-200 transition duration-200';
+  });
+
+  // Highlight active button
+  if (filterType === 'all') {
+    btnAll.className = 'filter-btn px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition duration-200';
+  } else if (filterType === 'active') {
+    btnActive.className = 'filter-btn px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition duration-200';
+  } else {
+    btnDeleted.className = 'filter-btn px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 transition duration-200';
+  }
+
+  rows.forEach(row => {
+    const status = row.dataset.status;
+
+    if (filterType === 'all') {
+      // show only non-deleted
+      row.style.display = status === 'deleted' ? 'none' : '';
+    }
+    else if (filterType === 'active') {
+      row.style.display = status === 'active' ? '' : 'none';
+    }
+    else if (filterType === 'deleted') {
+      row.style.display = status === 'deleted' ? '' : 'none';
+    }
+
+    // Handle stop rows
+    const match = row.querySelector('button[onclick^="toggleStops"]')?.getAttribute('onclick')?.match(/\d+/);
+    if (match) {
+      const stopsRow = document.getElementById('stops-row-' + match[0]);
+      if (stopsRow) {
+        stopsRow.style.display = row.style.display === 'none' ? 'none' : '';
+      }
+    }
+  });
+}
+
+function openEditStopModal(stopId) {
+    fetch(`/stop/edit/${stopId}/`)
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('edit_stop_id').value = data.id;
+            document.getElementById('edit_stop_name').value = data.stop_name;
+            document.getElementById('edit_pickup_time').value = data.pickup_time;
+            document.getElementById('edit_drop_time').value = data.drop_time;
+            document.getElementById('edit_stoporder').value = data.stoporder;
+            
+            document.getElementById('editStopForm').action = `/stop/edit/${stopId}/`;
+            document.getElementById('editStopModal').classList.remove('hidden');
+            document.getElementById('editStopModal').classList.add('flex');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to load stop details');
+        });
+}
+
+function closeEditStopModal() {
+    document.getElementById('editStopModal').classList.add('hidden');
+    document.getElementById('editStopModal').classList.remove('flex');
+}
+
+// Close modals on outside click
+window.onclick = function(event) {
+  if (event.target.classList.contains('bg-black/50')) {
+    closeEditModal();
+    closeAddStopModal();
+    closeEditStopModal();
+  }
+}
+
+// Initialize filters on page load
+document.addEventListener('DOMContentLoaded', () => filterBuses('all'));
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const busNumberInput = document.querySelector('input[name="route_number"]');
+    const routeNameInput = document.querySelector('input[name="route_name"]');
+
+    // Helper: show error
+    function showError(input, message) {
+        removeError(input);
+
+        input.classList.add("border-red-500");
+
+        const error = document.createElement("div");
+        error.className = "text-red-500 text-xs mt-1 error-msg";
+        error.innerText = message;
+
+        input.parentNode.appendChild(error);
+    }
+
+    // Helper: remove error
+    function removeError(input) {
+        input.classList.remove("border-red-500");
+        const existing = input.parentNode.querySelector(".error-msg");
+        if (existing) existing.remove();
+    }
+
+    // ================= BUS NUMBER VALIDATION =================
+    if (busNumberInput) {
+        busNumberInput.addEventListener("input", function () {
+            // allow only numbers
+            this.value = this.value.replace(/[^0-9]/g, '');
+
+            removeError(this);
+
+            if (this.value === "") {
+                showError(this, "Bus number is required");
+            }
+        });
+    }
+
+    // ================= ROUTE NAME VALIDATION =================
+    if (routeNameInput) {
+        routeNameInput.addEventListener("input", function () {
+            const value = this.value;
+
+            removeError(this);
+
+            // allow only letters and spaces
+            if (!/^[A-Za-z ]*$/.test(value)) {
+                showError(this, "Special characters and numbers are not allowed");
+
+                // remove invalid chars
+                this.value = value.replace(/[^A-Za-z ]/g, '');
+            }
+        });
+    }
+
+});
+</script>
+
+<style>
+.line-through { text-decoration: line-through; }
+.bg-black\/50 { background-color: rgba(0,0,0,0.5); }
+.fixed { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+.hidden { display: none; }
+.flex { display: flex; }
+.transition { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 200ms; }
+</style>
+{% endblock %}

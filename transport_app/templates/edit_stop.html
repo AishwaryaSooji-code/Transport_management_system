@@ -1,0 +1,56 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+
+<div class="container mx-auto mt-10 max-w-lg bg-white p-8 rounded shadow">
+
+    <h2 class="text-xl font-bold mb-6 text-gray-700">
+        Edit Stop
+    </h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Stop Name</label>
+            <input type="text"
+                   name="stop_name"
+                   value="{{ stop.stop_name }}"
+                   required
+                   class="w-full border p-2 rounded">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Pickup Time</label>
+            <input type="time"
+                   name="pickup_time"
+                   value="{{ stop.pickup_time|time:'H:i' }}"
+                   required
+                   class="w-full border p-2 rounded">
+        </div>
+
+        <div class="mb-4">
+            <label class="block text-gray-600 mb-1">Drop Time</label>
+            <input type="time"
+                   name="drop_time"
+                   value="{{ stop.drop_time|time:'H:i' }}"
+                   required
+                   class="w-full border p-2 rounded">
+        </div>
+
+        <div class="flex justify-between">
+            <a href="{% url 'bus_manage' %}"
+               class="bg-gray-500 text-white px-4 py-2 rounded">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="bg-green-600 text-white px-4 py-2 rounded">
+                Update Stop
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

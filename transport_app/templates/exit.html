@@ -1,0 +1,406 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Transport Exit Form{% endblock %}
+{% block content %}
+
+<!-- NAVBAR -->
+ 
+
+<!-- Background -->
+<section class="pt-24 pb-10 min-h-screen glass-bg flex items-center justify-center">
+  <div class="w-full max-w-4xl glass-form shadow-2xl rounded-none border border-gray-200 overflow-hidden">
+
+    <!-- Header -->
+    <div class="bg-[#8B0000]/90 text-white py-3 px-8 flex justify-between items-center">
+      <div>
+        <h2 class="text-2xl font-semibold tracking-wide flex items-center gap-2">
+          <i class="fa-solid fa-door-open"></i> Company Bus Exit Form
+        </h2>
+        <p class="text-xs opacity-90">Please fill carefully — Admin approval required after submission.</p>
+      </div>
+      <img src="{% static 'images/AEQUS_logo.svg.png' %}" class="w-20 h-16 rounded-none object-contain bg-white p-2">
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex border-b bg-gray-50">
+      <button type="button" id="tab1Btn" class="tab-btn active-tab w-1/2 py-3 font-semibold" onclick="showTab(1)">Personal & Address</button>
+      <button type="button" id="tab2Btn" class="tab-btn w-1/2 py-3 font-semibold" onclick="showTab(2)">Work Information</button>
+    </div>
+
+    <form method="POST" class="p-6" id="exitForm" novalidate>
+      {% csrf_token %}
+
+      <!-- CONTACT NUMBER -->
+      <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 rounded">
+        <label class="block text-sm font-semibold mb-2 text-[#8B0000]">
+          Enter Contact Number <span class="text-red-500">*</span>
+        </label>
+        <input type="text"
+               name="contact_no"
+               id="contact_no"
+               placeholder="Enter your registered contact number"
+               class="input-field w-full"
+               required>
+        <p class="text-xs text-gray-500 mt-1">
+          Your details will be auto-filled after entering contact number
+        </p>
+      </div>
+
+      <!-- TAB 1 -->
+      <div id="tab1" class="tab-content active">
+        <div class="space-y-4">
+          <h3 class="text-lg font-semibold text-[#8B0000] flex items-center gap-2">
+            <i class="fa-solid fa-user"></i> Personal Information
+          </h3>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Full Name</label>
+              <input type="text" name="employee_name" id="employee_name" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Date of Birth</label>
+              <input type="date" name="dob" id="dob" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Gender</label>
+              <input type="text" name="gender" id="gender" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Contact Number</label>
+              <input type="text" id="contact_display" class="input-field bg-gray-100" readonly>
+            </div>
+          </div>
+
+          <h3 class="text-lg font-semibold text-[#8B0000] flex items-center gap-2 pt-2">
+            <i class="fa-solid fa-location-dot"></i> Address Information
+          </h3>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Present Address</label>
+              <textarea name="present_address" id="present_address" class="input-field bg-gray-100" readonly></textarea>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Permanent Address</label>
+              <textarea name="permanent_address" id="permanent_address" class="input-field bg-gray-100" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2 -->
+      <div id="tab2" class="tab-content">
+        <div class="space-y-4">
+          <h3 class="text-lg font-semibold text-[#8B0000] flex items-center gap-2">
+            <i class="fa-solid fa-briefcase"></i> Work Information
+          </h3>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">Entity</label>
+              <input type="text" name="entity" id="entity" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Department</label>
+              <input type="text" name="department" id="department" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Designation</label>
+              <input type="text" name="designation" id="designation" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Date of Service Ends<span class="text-red-500">*</span></label>
+              <input type="date" name="date_of_service_ends" id="date_of_service_ends" class="input-field" required>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Stop (Auto-filled) <span class="text-red-500">*</span></label>
+
+              <!-- disabled select (no name) -->
+              <select id="stop" class="input-field bg-gray-100" disabled required>
+                <option value="">Select a Stop</option>
+                {% for stop in stops %}
+                  <option value="{{ stop.id }}">
+                    {{ stop.stop_name }} - {{ stop.bus.route_name }} ({{ stop.bus.route_number }})
+                  </option>
+                {% endfor %}
+              </select>
+
+              <!-- hidden input to submit -->
+              <input type="hidden" name="stop" id="stop_hidden">
+              <small class="text-gray-500 text-xs">Your assigned boarding stop (auto-filled from enrollment)</small>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">Bus Number</label>
+              <input type="text" name="bus_no" id="bus_no" class="input-field bg-gray-100" readonly>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium mb-1">Remarks (Optional)</label>
+              <textarea name="remarks" id="remarks" rows="2" placeholder="Remarks (Optional)" class="input-field"></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 text-sm pt-3">
+            <input type="checkbox" id="agree" name="agree" required>
+            <label for="agree">
+              I agree to the
+              <a href="{% url 'rules' %}" class="text-[#8B0000] underline hover:text-red-800">
+                company transport rules & regulations
+              </a> <span class="text-red-500">*</span>
+            </label>
+          </div>
+
+          <div class="text-center pt-4">
+            <button type="submit" class="bg-[#8B0000] hover:bg-[#A80000] text-white font-semibold px-8 py-2.5 rounded-lg shadow-md transition transform hover:scale-105">
+              <i class="fa-solid fa-paper-plane mr-1"></i> Submit Exit Request
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.tab-btn { 
+  border-bottom: 3px solid transparent; 
+  transition: 0.3s; 
+  cursor: pointer;
+}
+.active-tab { 
+  border-bottom: 3px solid #8B0000; 
+  color: #8B0000; 
+}
+
+.glass-bg { background: linear-gradient(135deg, #ffe4e1 0%, #f5f5f5 100%); }
+
+.glass-form {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(12px);
+}
+
+.input-field {
+  width:100%;
+  padding:8px 10px;
+  border:1px solid #d1d5db;
+  border-radius:8px;
+  font-size:0.9rem;
+  outline:none;
+  transition:0.2s;
+}
+.input-field:focus {
+  border-color:#8B0000;
+  box-shadow:0 0 6px rgba(139,0,0,0.25);
+}
+
+.input-field:read-only, .input-field[readonly], .input-field:disabled {
+  background-color: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.field-error {
+  color: #dc2626 !important;
+  font-size: 0.75rem !important;
+  margin-top: 0.25rem !important;
+  display: block !important;
+}
+
+.border-red-500 {
+  border-color: #ef4444 !important;
+  border-width: 2px !important;
+}
+</style>
+
+<script>
+let currentTab = 1;
+
+function showTab(tabNumber) {
+  if (tabNumber === currentTab) return;
+
+  const tab1 = document.getElementById("tab1");
+  const tab2 = document.getElementById("tab2");
+  const tab1Btn = document.getElementById("tab1Btn");
+  const tab2Btn = document.getElementById("tab2Btn");
+
+  if (tabNumber === 1) {
+    tab1.classList.add("active");
+    tab2.classList.remove("active");
+    tab1Btn.classList.add("active-tab");
+    tab2Btn.classList.remove("active-tab");
+  } else {
+    tab2.classList.add("active");
+    tab1.classList.remove("active");
+    tab2Btn.classList.add("active-tab");
+    tab1Btn.classList.remove("active-tab");
+  }
+
+  currentTab = tabNumber;
+}
+
+function syncStopField() {
+  const stopSelect = document.getElementById("stop");
+  const stopHidden = document.getElementById("stop_hidden");
+  stopHidden.value = stopSelect.value;
+}
+
+function clearForm() {
+  document.getElementById("employee_name").value = "";
+  document.getElementById("dob").value = "";
+  document.getElementById("gender").value = "";
+  document.getElementById("contact_display").value = "";
+  document.getElementById("present_address").value = "";
+  document.getElementById("permanent_address").value = "";
+  document.getElementById("entity").value = "";
+  document.getElementById("department").value = "";
+  document.getElementById("designation").value = "";
+  document.getElementById("bus_no").value = "";
+  document.getElementById("stop").value = "";
+  document.getElementById("stop_hidden").value = "";
+}
+
+function showTemporaryMessage(message, type) {
+  const existingMsg = document.getElementById("tempMessage");
+  if (existingMsg) existingMsg.remove();
+
+  const msgDiv = document.createElement("div");
+  msgDiv.id = "tempMessage";
+  msgDiv.className = `fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg ${
+      type === "success" ? "bg-green-500" : "bg-red-500"
+  } text-white`;
+
+  msgDiv.innerHTML = `
+      <div class="flex items-center gap-2">
+          <i class="fas ${type === "success" ? "fa-check-circle" : "fa-exclamation-circle"}"></i>
+          <span>${message}</span>
+      </div>
+  `;
+
+  document.body.appendChild(msgDiv);
+
+  setTimeout(() => {
+      msgDiv.remove();
+  }, 3000);
+}
+
+function clearAllErrors() {
+  document.querySelectorAll('.field-error').forEach(el => el.remove());
+  document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
+}
+
+function showFieldError(field, message) {
+  if (!field) return;
+
+  field.classList.add('border-red-500');
+
+  const errorDiv = document.createElement('div');
+  errorDiv.className = 'field-error';
+  errorDiv.innerText = message;
+
+  field.parentNode.insertBefore(errorDiv, field.nextSibling);
+}
+
+document.getElementById("contact_no").addEventListener("blur", function () {
+  let contactNo = this.value.trim();
+
+  if (!contactNo) {
+    clearForm();
+    return;
+  }
+
+  fetch(`/ajax/get-enrollment-contact/?contact_no=${encodeURIComponent(contactNo)}`)
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      document.getElementById("employee_name").value = data.name || "";
+      document.getElementById("dob").value = data.dob || "";
+      document.getElementById("gender").value = data.gender || "";
+      document.getElementById("contact_display").value = data.contact_no || "";
+      document.getElementById("present_address").value = data.present_address || "";
+      document.getElementById("permanent_address").value = data.permanent_address || "";
+      document.getElementById("entity").value = data.entity || "";
+      document.getElementById("department").value = data.department || "";
+      document.getElementById("designation").value = data.designation || "";
+      document.getElementById("bus_no").value = data.bus_no || "";
+
+      if (data.stop_id) {
+        document.getElementById("stop").value = data.stop_id;
+        syncStopField();
+      }
+
+      showTemporaryMessage("✓ User data loaded successfully", "success");
+    } else {
+      clearForm();
+      showTemporaryMessage(data.error || "No user found", "error");
+    }
+  })
+  .catch(() => {
+    clearForm();
+    showTemporaryMessage("Server error", "error");
+  });
+});
+
+document.getElementById("exitForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  syncStopField();
+  clearAllErrors();
+
+  let hasError = false;
+
+  const contactNo = document.getElementById("contact_no");
+  if (!contactNo.value.trim()) {
+    showFieldError(contactNo, "Contact number is required");
+    hasError = true;
+  }
+
+  const dateOfLeaving = document.getElementById("date_of_service_ends");
+  if (!dateOfLeaving.value) {
+    showFieldError(dateOfLeaving, "Date of leaving is required");
+    hasError = true;
+    showTab(2);
+  } else {
+    const leavingDate = new Date(dateOfLeaving.value);
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    if (leavingDate < today) {
+      showFieldError(dateOfLeaving, "Date cannot be in the past");
+      hasError = true;
+      showTab(2);
+    }
+  }
+
+  const stopHidden = document.getElementById("stop_hidden");
+  if (!stopHidden.value) {
+    showFieldError(document.getElementById("stop"), "Stop is required");
+    hasError = true;
+    showTab(2);
+  }
+
+  const agreeCheckbox = document.getElementById("agree");
+  if (!agreeCheckbox.checked) {
+    showFieldError(agreeCheckbox, "You must agree to the rules");
+    hasError = true;
+    showTab(2);
+  }
+
+  if (!hasError) {
+    this.submit();
+  }
+});
+</script>
+
+{% endblock %}

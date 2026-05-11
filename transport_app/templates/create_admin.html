@@ -1,0 +1,62 @@
+{% extends "admin_dashboard.html" %}
+
+{% block content %}
+<div class="module">
+    <h2>➕ Create New Admin</h2>
+    
+    <div style="margin: 20px 0;">
+        <a href="{% url 'admin_management' %}" style="margin-right: 10px;">← Back to Admin Management</a>
+    </div>
+    
+    <form method="post" style="max-width: 600px; background: white; padding: 20px; border: 1px solid #ddd; border-radius: 4px;">
+        {% csrf_token %}
+        
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Username *</label>
+            <input type="text" name="username" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <small style="color: #666;">Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.</small>
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Email *</label>
+            <input type="email" name="email" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">First Name</label>
+            <input type="text" name="first_name" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Last Name</label>
+            <input type="text" name="last_name" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">Password *</label>
+            <input type="password" name="password" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+            <small style="color: #666;">Minimum 6 characters</small>
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <button type="submit" style="background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px;">
+                ✅ Create Admin
+            </button>
+            <a href="{% url 'admin_management' %}" style="background: #6c757d; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; display: inline-block;">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+    input:focus {
+        outline: none;
+        border-color: #80bdff;
+        box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+    }
+    button:hover {
+        opacity: 0.9;
+    }
+</style>
+{% endblock %}

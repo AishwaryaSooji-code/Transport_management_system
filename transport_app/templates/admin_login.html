@@ -1,0 +1,283 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Company Transport</title>
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    <style>
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Modal popup */
+        .modal-popup {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+            position: relative;
+        }
+
+        /* Modal types */
+        .modal-popup.error {
+            border-top: 5px solid #ef4444;
+        }
+
+        .modal-popup.success {
+            border-top: 5px solid #10b981;
+        }
+
+        .modal-popup.warning {
+            border-top: 5px solid #f59e0b;
+        }
+
+        .modal-popup.info {
+            border-top: 5px solid #3b82f6;
+        }
+
+        /* Modal icon */
+        .modal-icon {
+            font-size: 50px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        /* Modal title */
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* Modal message */
+        .modal-message {
+            text-align: center;
+            color: #4b5563;
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+
+        /* Modal button */
+        .modal-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .modal-button:hover {
+            background: #2563eb;
+        }
+
+        .modal-button.error {
+            background: #ef4444;
+        }
+
+        .modal-button.error:hover {
+            background: #dc2626;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Form styles */
+        input:focus {
+            outline: none;
+            ring: 2px solid #3b82f6;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center h-screen relative">
+
+    <!-- Login Form -->
+    <div class="bg-white p-10 rounded-xl shadow-lg w-96 relative">
+        <h1 class="text-2xl font-bold mb-6 text-center text-blue-700">Admin Login</h1>
+
+        <form method="POST" action="{% url 'admin_login' %}" id="loginForm">
+            {% csrf_token %}
+
+            <div class="mb-4">
+                <label class="block text-gray-700 font-medium mb-2">Username</label>
+                <input type="text" name="username" id="username"
+                    class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="Enter username" required>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-gray-700 font-medium mb-2">Password</label>
+                <input type="password" name="password" id="password"
+                    class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    placeholder="Enter password" required>
+            </div>
+
+            <button type="submit"
+                class="w-full bg-blue-700 text-white py-3 rounded-lg hover:bg-blue-800 transition duration-200 font-medium">
+                Login
+            </button>
+        </form>
+
+        <!-- Quick help -->
+        <div class="mt-4 text-center text-sm text-gray-500">
+            <p>Contact superadmin if you have issues logging in.</p>
+        </div>
+    </div>
+
+    <!-- Modal Container (for center popups) -->
+    <div id="modalContainer"></div>
+
+    <script>
+        // Function to show center modal popup
+        function showModal(message, type = 'error') {
+            const container = document.getElementById('modalContainer');
+
+            // Set icon and title based on type
+            let icon = '';
+            let title = '';
+
+            switch (type) {
+                case 'error':
+                    icon = '❌';
+                    title = 'Error';
+                    break;
+                case 'success':
+                    icon = '✅';
+                    title = 'Success';
+                    break;
+                case 'warning':
+                    icon = '⚠️';
+                    title = 'Warning';
+                    break;
+                case 'info':
+                    icon = 'ℹ️';
+                    title = 'Information';
+                    break;
+            }
+
+            // Create modal HTML
+            const modalHTML = `
+        <div class="modal-overlay" id="modalOverlay">
+          <div class="modal-popup ${type}">
+            <div class="modal-icon">${icon}</div>
+            <div class="modal-title">${title}</div>
+            <div class="modal-message">${message}</div>
+            <button class="modal-button ${type}" onclick="closeModal()">OK</button>
+          </div>
+        </div>
+      `;
+
+            container.innerHTML = modalHTML ;
+
+            // Auto close after 3 seconds (optional)
+            setTimeout(() => {
+                closeModal();
+            }, 3000);
+        }
+
+        // Function to close modal
+        function closeModal() {
+            const overlay = document.getElementById('modalOverlay');
+            if (overlay) {
+                overlay.remove();
+            }
+        }
+
+        // Handle Django messages
+        {% if messages %}
+        {% for mes n sage in messages %}
+        {% if message.tags == 'error' %}
+        showModal("{{ message }}", 'error');
+        {% elif message.tags == 'success' %}
+        showModal("{{ message }}", 'success');
+        {% elif message.tags == 'warning' %}
+        showModal("{{ message }}", 'warning');
+        {% else %}
+        showModal("{{ message }}", 'info');
+        {% endif %}
+        {% endfor %}
+        {% endif %}
+
+        // Client-side validation before form submit
+        document.getElementById('loginForm').addEventListener('submit', function (e) {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!username) {
+                e.preventDefault();
+                showModal('Please enter username', 'error');
+                return;
+            }
+
+            if (!password) {
+                e.preventDefault();
+                showModal('Please enter password', 'error');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = 'Logging in...';
+            submitBtn.disabled = true;
+        });
+
+        // Close modal when clicking outside (optional)
+        document.addEventListener('click', function (e) {
+            if (e.target.classList.contains('modal-overlay')) {
+                closeModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+
+</body>
+
+</html>

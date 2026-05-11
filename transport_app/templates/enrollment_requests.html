@@ -1,0 +1,637 @@
+{% extends 'admin_dashboard.html' %}
+{% block content %}
+
+<header class="flex justify-between items-center mb-6">
+  <h1 class="text-2xl font-semibold text-[#003B73] flex items-center gap-2">
+    Enrollment Requests
+  </h1>
+</header>
+
+<section id="enroll-section" class="mb-10">
+
+  <div class="flex justify-between items-center mb-4">
+    <div class="flex gap-2">
+      <!-- Tab Buttons -->
+      <button onclick="showTab('normal')" id="normalTabBtn" class="tab-btn active-tab px-4 py-2 rounded-t-lg font-semibold">
+        <i class="fas fa-user-plus mr-2"></i> Normal Requests
+        <span id="normalCount" class="ml-2 bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full text-xs">{{ normal_requests|length }}</span>
+      </button>
+      
+      <button onclick="showTab('change')" id="changeTabBtn" class="tab-btn px-4 py-2 rounded-t-lg font-semibold">
+        <i class="fas fa-exchange-alt mr-2"></i> Change Requests
+        <span id="changeCount" class="ml-2 bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full text-xs">{{ change_requests|length }}</span>
+      </button>
+    </div>
+ 
+  </div>
+
+  <!-- Normal Requests Tab Content -->
+  <div id="normalTab" class="tab-content active-tab-content">
+    <div class="flex justify-between items-center mb-4">
+      <div class="flex gap-3 items-center">
+      <!-- EXPORT BUTTON -->
+      <a href="{% url 'export_all_enrollments' %}"
+         class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+        <i class="fas fa-file-excel mr-1"></i> Export to Excel
+      </a>
+
+      <!-- SEARCH FORM -->
+      <form method="get" action="" class="flex gap-2" onsubmit="return searchEnrollment()">
+        <input type="text"
+               name="enroll_search"
+               id="searchInput"
+               placeholder="Search name or emp id"
+               value="{{ enroll_search }}"
+               class="px-3 py-2 border rounded"/>
+        <button type="submit" class="bg-blue-600 text-white px-3 py-2 rounded">
+          <i class="fas fa-search mr-1"></i> Search
+        </button>
+        {% if enroll_search %}
+        <a href="?{% if enroll_role %}enroll_role={{ enroll_role }}{% endif %}"
+           class="bg-gray-500 text-white px-3 py-2 rounded">
+          Clear
+        </a>
+        {% endif %}
+      </form>
+    </div>
+    </div>
+
+
+    <div class="bg-white shadow rounded-lg overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Name</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Entity</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Role</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Emp ID</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Applied</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Status</th>
+            <th class="px-4 py-3 font-semibold text-gray-700">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in normal_requests %}
+          <tr class="border-t hover:bg-gray-50" id="request-row-{{ req.id }}">
+            <td class="px-4 py-3">
+              <div class="font-medium">{{ req.name }}</div>
+              <div class="text-xs text-gray-500">{{ req.emp_id|default:'' }}</div>
+            </td>
+            <td class="px-4 py-3">{{ req.entity|default:'—' }}</td>
+            <td class="px-4 py-3">{{ req.role }}</td>
+            <td class="px-4 py-3">{{ req.emp_id|default:'—' }}</td>
+            <td class="px-4 py-3 text-sm text-gray-500">{{ req.applied_at|date:"d M Y H:i" }}</td>
+            <td class="px-4 py-3">
+              {% if req.status|lower == 'pending' %}
+                <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">Pending</span>
+              {% elif req.status|lower == 'accepted' %}
+                <span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">Accepted</span>
+              {% else %}
+                <span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">Rejected</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex gap-2">
+                <button type="button"
+                        onclick="approveEnrollment({{ req.id }})"
+                        class="approve-btn-{{ req.id }} bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm transition">
+                  <i class="fas fa-check mr-1"></i> Accept
+                </button>
+                <button type="button"
+                        onclick="rejectEnrollment({{ req.id }})"
+                        class="reject-btn-{{ req.id }} bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition">
+                  <i class="fas fa-times mr-1"></i> Reject
+                </button>
+                <a href="{% url 'enrollment_detail' req.id %}"
+                   class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded text-sm transition inline-flex items-center">
+                  <i class="fas fa-eye mr-1"></i> View
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-8 text-gray-500">
+              No pending enrollment requests found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if normal_requests.has_other_pages %}
+      <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-t">
+        <div class="text-sm text-gray-600">
+          Showing {{ normal_requests.start_index }} - {{ normal_requests.end_index }} of {{ normal_requests.paginator.count }}
+        </div>
+        <div class="flex gap-1">
+          {% if normal_requests.has_previous %}
+          <a href="?page={{ normal_requests.previous_page_number }}{% if enroll_search %}&enroll_search={{ enroll_search }}{% endif %}"
+             class="px-3 py-1 border rounded bg-white hover:bg-gray-100">Prev</a>
+          {% endif %}
+          <span class="px-3 py-1 bg-blue-600 text-white rounded">{{ normal_requests.number }}</span>
+          {% if normal_requests.has_next %}
+          <a href="?page={{ normal_requests.next_page_number }}{% if enroll_search %}&enroll_search={{ enroll_search }}{% endif %}"
+             class="px-3 py-1 border rounded bg-white hover:bg-gray-100">Next</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Change Requests Tab Content -->
+  <div id="changeTab" class="tab-content" style="display:none;">
+    <div class="flex justify-between items-center mb-4">
+      <a href="{% url 'export_change_requests_excel' %}"
+         class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+         <i class="fas fa-file-excel mr-1"></i> Export Change Requests
+      </a>
+    </div>
+
+    <div class="bg-white shadow rounded-lg overflow-x-auto">
+      <table class="min-w-full">
+        <thead class="bg-blue-100">
+          <tr>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Name</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Change Type</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Previous Value</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Requested Value</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Requested On</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-700">Status</th>
+            <th class="px-4 py-3 font-semibold text-gray-700">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for change in change_requests %}
+          <tr class="border-t hover:bg-gray-50" id="change-row-{{ change.id }}">
+            <td class="px-4 py-3">
+              <div class="font-medium">{{ change.enrollment.name }}</div>
+            </td>
+
+            <td class="px-4 py-3">
+              <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-semibold">
+                {{ change.change_type|title }}
+              </span>
+            </td>
+
+            <td class="px-4 py-3">
+              {% if change.change_type == 'entity' %}
+                <span class="text-red-600 line-through">{{ change.previous_entity|default:'—' }}</span>
+              {% else %}
+                <div class="text-sm">
+                  <div><span class="font-semibold">Bus:</span> <span class="text-red-600 line-through">{{ change.previous_bus.route_name|default:'—' }}</span></div>
+                  <div><span class="font-semibold">Stop:</span> <span class="text-red-600 line-through">{{ change.previous_stop.stop_name|default:'—' }}</span></div>
+                </div>
+              {% endif %}
+            </td>
+
+            <td class="px-4 py-3">
+              {% if change.change_type == 'entity' %}
+                <span class="text-green-600 font-semibold">{{ change.new_entity|default:'—' }}</span>
+              {% else %}
+                <div class="text-sm">
+                  <div><span class="font-semibold">Bus:</span> <span class="text-green-600 font-semibold">{{ change.new_bus.route_name|default:'—' }}</span></div>
+                  <div><span class="font-semibold">Stop:</span> <span class="text-green-600 font-semibold">{{ change.new_stop.stop_name|default:'—' }}</span></div>
+                </div>
+              {% endif %}
+            </td>
+
+            <td class="px-4 py-3 text-sm text-gray-500">{{ change.requested_at|date:"d M Y H:i" }}</td>
+
+            <td class="px-4 py-3">
+              <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-semibold">Pending</span>
+            </td>
+
+            <td class="px-4 py-3">
+              <div class="flex flex-col gap-2">
+                {% if change.change_type == 'bus' %}
+                <div class="flex gap-2 mb-1">
+                  <select id="bus-{{ change.id }}" class="border border-gray-300 px-2 py-1 rounded text-sm focus:outline-none focus:border-purple-500" onchange="loadStopsForChange({{ change.id }})">
+                    <option value="">Select Route</option>
+                    {% for route in routes %}
+                    <option value="{{ route.id }}" {% if route.id == change.new_bus_id %}selected{% endif %}>
+                      {{ route.route_name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+
+                  <select id="stop-{{ change.id }}" class="border border-gray-300 px-2 py-1 rounded text-sm focus:outline-none focus:border-purple-500">
+                    <option value="">Select Stop</option>
+                    {% if change.new_stop %}
+                    <option value="{{ change.new_stop.id }}" selected>{{ change.new_stop.stop_name }}</option>
+                    {% endif %}
+                  </select>
+                </div>
+                {% endif %}
+
+                <div class="flex gap-2">
+                  <button type="button"
+                          onclick="approveChangeRequest({{ change.id }})"
+                          class="approve-change-{{ change.id }} bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm transition">
+                    <i class="fas fa-check mr-1"></i> Accept
+                  </button>
+
+                  <button type="button"
+                          onclick="rejectChangeRequest({{ change.id }})"
+                          class="reject-change-{{ change.id }} bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition">
+                    <i class="fas fa-times mr-1"></i> Reject
+                  </button>
+                </div>
+
+              </div>
+            </td>
+          </tr>
+
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-8 text-gray-500">
+              No pending change requests found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% if change_requests.has_other_pages %}
+      <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-t">
+        <div class="text-sm text-gray-600">
+          Showing {{ change_requests.start_index }} - {{ change_requests.end_index }} of {{ change_requests.paginator.count }}
+        </div>
+        <div class="flex gap-1">
+          {% if change_requests.has_previous %}
+          <a href="?change_page={{ change_requests.previous_page_number }}{% if enroll_search %}&enroll_search={{ enroll_search }}{% endif %}"
+             class="px-3 py-1 border rounded bg-white hover:bg-gray-100">Prev</a>
+          {% endif %}
+          <span class="px-3 py-1 bg-purple-600 text-white rounded">{{ change_requests.number }}</span>
+          {% if change_requests.has_next %}
+          <a href="?change_page={{ change_requests.next_page_number }}{% if enroll_search %}&enroll_search={{ enroll_search }}{% endif %}"
+             class="px-3 py-1 border rounded bg-white hover:bg-gray-100">Next</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</section>
+
+<!-- ====================== PROFESSIONAL LOADER (ONLY ADDITION) ====================== -->
+<div id="pageLoader" class="loader-overlay hidden">
+  <div class="loader-card">
+    <div class="loader-spinner"></div>
+    <h3 class="loader-title">Processing Request</h3>
+    <p class="loader-subtitle">Please wait, do not refresh the page...</p>
+  </div>
+</div>
+<!-- ====================== END LOADER ====================== -->
+
+
+<style>
+.tab-btn {
+  background: #f3f4f6;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.tab-btn:hover {
+  background: #e5e7eb;
+}
+
+.active-tab {
+  background: white;
+  color: #003B73;
+  border-bottom: 3px solid #003B73;
+}
+
+.tab-content {
+  display: none;
+}
+
+.active-tab-content {
+  display: block;
+}
+
+.line-through {
+  text-decoration: line-through;
+}
+
+.transition {
+  transition: all 0.2s ease;
+}
+
+button.transition:hover, a.transition:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+select:focus {
+  outline: none;
+  border-color: #9b59b6;
+  box-shadow: 0 0 0 2px rgba(155, 89, 182, 0.1);
+}
+
+tbody tr:hover {
+  background-color: #f9fafb;
+}
+
+.bg-blue-100 {
+  background-color: #dbeafe !important;
+}
+
+.bg-purple-100 {
+  background-color: #f3e8ff !important;
+}
+
+th {
+  background-color: inherit;
+  font-weight: 600;
+  color: #374151;
+}
+
+thead tr {
+  background-color: inherit;
+}
+</style>
+
+<script>
+// Tab switching function
+function showTab(tabName) {
+    document.getElementById('normalTab').style.display = 'none';
+    document.getElementById('changeTab').style.display = 'none';
+
+    document.getElementById('normalTabBtn').classList.remove('active-tab');
+    document.getElementById('changeTabBtn').classList.remove('active-tab');
+
+    if (tabName === 'normal') {
+        document.getElementById('normalTab').style.display = 'block';
+        document.getElementById('normalTabBtn').classList.add('active-tab');
+    } else {
+        document.getElementById('changeTab').style.display = 'block';
+        document.getElementById('changeTabBtn').classList.add('active-tab');
+    }
+}
+
+// Get CSRF Token
+function getCSRFToken(){
+    return document.cookie.split('; ')
+        .find(row => row.startsWith('csrftoken'))
+        ?.split('=')[1];
+}
+
+/* ===================== LOADER FUNCTIONS (ONLY ADDITION) ===================== */
+function showLoader(){
+    document.getElementById("pageLoader").classList.remove("hidden");
+}
+
+function hideLoader(){
+    document.getElementById("pageLoader").classList.add("hidden");
+}
+/* ===================== END LOADER FUNCTIONS ===================== */
+
+
+// Set processing state for normal requests
+function setProcessing(id, type) {
+    const approveBtn = document.querySelector(`.approve-btn-${id}`);
+    const rejectBtn = document.querySelector(`.reject-btn-${id}`);
+
+    if(approveBtn) {
+        approveBtn.disabled = true;
+        approveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        approveBtn.classList.remove('bg-green-500');
+        approveBtn.classList.add('bg-gray-400');
+    }
+
+    if(rejectBtn) {
+        rejectBtn.disabled = true;
+        rejectBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        rejectBtn.classList.remove('bg-red-600');
+        rejectBtn.classList.add('bg-gray-400');
+    }
+}
+
+// Reset buttons after error
+function resetButtons(id, type) {
+    const approveBtn = document.querySelector(`.approve-btn-${id}`);
+    const rejectBtn = document.querySelector(`.reject-btn-${id}`);
+
+    if(approveBtn) {
+        approveBtn.disabled = false;
+        approveBtn.innerHTML = '<i class="fas fa-check mr-1"></i> Accept';
+        approveBtn.classList.remove('bg-gray-400');
+        approveBtn.classList.add('bg-green-500');
+    }
+
+    if(rejectBtn) {
+        rejectBtn.disabled = false;
+        rejectBtn.innerHTML = '<i class="fas fa-times mr-1"></i> Reject';
+        rejectBtn.classList.remove('bg-gray-400');
+        rejectBtn.classList.add('bg-red-600');
+    }
+}
+
+// Approve Normal Enrollment
+function approveEnrollment(id){
+    if(!confirm("Accept this enrollment request?")) return;
+
+    showLoader(); // ✅ SHOW LOADER
+    setProcessing(id, 'normal');
+
+    fetch(`/enrollment/update/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken(),
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `status=Accepted`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+            resetButtons(id, 'normal');
+        }
+    })
+    .catch(() => {
+        alert("Error occurred");
+        resetButtons(id, 'normal');
+    })
+    .finally(() => {
+        hideLoader(); // ✅ HIDE LOADER
+    });
+}
+
+// Reject Normal Enrollment
+function rejectEnrollment(id){
+    if(!confirm("Reject this enrollment request?")) return;
+
+    showLoader(); // ✅ SHOW LOADER
+    setProcessing(id, 'normal');
+
+    fetch(`/enrollment/update/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken(),
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `status=Rejected`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+            resetButtons(id, 'normal');
+        }
+    })
+    .catch(() => {
+        alert("Error occurred");
+        resetButtons(id, 'normal');
+    })
+    .finally(() => {
+        hideLoader(); // ✅ HIDE LOADER
+    });
+}
+
+// Approve Change Request
+function approveChangeRequest(id) {
+    const busSelect = document.getElementById(`bus-${id}`);
+    const stopSelect = document.getElementById(`stop-${id}`);
+
+    let formData = new FormData();
+    formData.append('status', 'Accepted');
+
+    if(busSelect && busSelect.value) {
+        formData.append('bus_id', busSelect.value);
+    }
+    if(stopSelect && stopSelect.value) {
+        formData.append('stop_id', stopSelect.value);
+    }
+
+    if(!confirm("Accept this change request?")) return;
+
+    showLoader(); // ✅ SHOW LOADER
+
+    fetch(`/enrollment/update/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken(),
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert(data.message);
+            setTimeout(() => location.reload(), 500);
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(() => {
+        alert("Error occurred");
+    })
+    .finally(() => {
+        hideLoader(); // ✅ HIDE LOADER
+    });
+}
+
+// Reject Change Request
+function rejectChangeRequest(id) {
+    let reason = prompt("Please enter rejection reason (optional):");
+    if(reason === null) return;
+
+    if(!confirm("Reject this change request?")) return;
+
+    showLoader(); // ✅ SHOW LOADER
+
+    let formData = new FormData();
+    formData.append('status', 'Rejected');
+    if(reason) {
+        formData.append('rejection_reason', reason);
+    }
+
+    fetch(`/enrollment/update/${id}/`, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken(),
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    })
+    .catch(() => {
+        alert("Error occurred");
+    })
+    .finally(() => {
+        hideLoader(); // ✅ HIDE LOADER
+    });
+}
+
+// Load stops for change request
+function loadStopsForChange(id) {
+    const busId = document.getElementById(`bus-${id}`).value;
+    const stopSelect = document.getElementById(`stop-${id}`);
+
+    if(!busId) {
+        stopSelect.innerHTML = '<option value="">Select Stop</option>';
+        return;
+    }
+
+    stopSelect.innerHTML = '<option value="">Loading...</option>';
+
+    fetch(`/ajax/load-stops/?bus_id=${busId}`)
+        .then(response => response.json())
+        .then(data => {
+            stopSelect.innerHTML = '<option value="">Select Stop</option>';
+            data.forEach(stop => {
+                stopSelect.innerHTML += `<option value="${stop.id}">${stop.stop_name}</option>`;
+            });
+        })
+        .catch(error => {
+            console.error("Error loading stops:", error);
+            stopSelect.innerHTML = '<option value="">Error loading stops</option>';
+        });
+}
+
+// Search function
+function searchEnrollment(){
+    let inputField = document.getElementById("searchInput");
+    let value = inputField.value.trim();
+
+    if(value === ""){
+        alert("Please enter name or employee ID to search");
+        return false;
+    }
+
+    inputField.value = value;
+    return true;
+}
+
+// Remember active tab on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeTab = urlParams.get('tab');
+
+    if(activeTab === 'change') {
+        showTab('change');
+    } else {
+        showTab('normal');
+    }
+});
+</script>
+
+{% endblock %}

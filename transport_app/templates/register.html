@@ -1,0 +1,543 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | Login</title>
+
+  <!-- Bootstrap -->
+  <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+
+  <style>
+    body {
+      background: #f5f7fa;
+      font-family: Arial, sans-serif;
+    }
+
+    .register {
+     background: linear-gradient(to right, #7f0000 0%, #c62828 50%, #ca0028 100%);
+      margin-top: 3%;
+      padding: 3%;
+      overflow: hidden;
+      border-radius: 15px;
+      box-shadow: 0px 8px 20px rgba(0,0,0,0.2);
+      min-height: 650px;
+
+
+ 
+    }
+
+    .register-left {
+      text-align: center;
+      color: white;
+      margin-top: 4%;
+    }
+
+    .register-left img {
+      margin-top: 15%;
+      margin-bottom: 5%;
+      width: 30%;
+      /* animation removed */
+    }
+
+    .register-left p {
+      font-weight: lighter;
+      padding: 12%;
+      margin-top: -9%;
+    }
+
+    .register-left input {
+      border: none;
+      border-radius: 1.5rem;
+      padding: 10px;
+      width: 80%;
+      background: #f8f9fa;
+      font-weight: bold;
+      color: #383d41;
+      margin-top: 25%;
+      margin-bottom: 3%;
+      cursor: pointer;
+    }
+
+    .register-right {
+      background: #f8f9fa;
+      border-top-left-radius: 10% 50%;
+      border-bottom-left-radius: 10% 50%;
+      padding-bottom: 30px;
+      min-height: 600px;
+    }
+
+    .register .nav-tabs {
+      margin-top: 3%;
+      border: none;
+       background-color: #a71917;
+      border-radius: 1.5rem;
+      width: 35%;
+      float: right;
+    }
+
+    .register .nav-tabs .nav-link {
+      padding: 10px;
+      font-weight: 600;
+      color: white;
+      border-radius: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .register .nav-tabs .nav-link.active {
+      color: #a71917;
+      background: white;
+      border: 2px solid  #a71917;
+    }
+
+    .register-heading {
+      text-align: center;
+      margin-top: 40px;
+      margin-bottom: 30px;
+      color: #495057;
+      font-weight: bold;
+      font-size: 28px;
+    }
+
+    .register-form {
+      padding: 0 10%;
+      margin-top: 10px;
+      min-height: 420px;
+    }
+
+    .btnRegister {
+      float: right;
+      margin-top: 15px;
+      border: none;
+      border-radius: 1.5rem;
+      padding: 12px;
+       background-color: #a71917;
+      color: white;
+      font-weight: 600;
+      width: 50%;
+      cursor: pointer;
+    }
+
+    .field-label {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+
+    .custom-input {
+      height: 48px;
+      font-size: 15px;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .country-select {
+      height: 48px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    /* NOTE YELLOW */
+    .note-text {
+      font-size: 14px;
+      color: #444;
+      background: #fff3cd;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #ffeeba;
+      width: 100%;
+      margin-top: 25px;
+      font-weight: 500;
+    }
+
+    .error-text {
+      font-size: 13px;
+      color: red;
+      margin-top: 3px;
+    }
+
+    .strength-box {
+      font-size: 13px;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .weak { color: red; }
+    .medium { color: orange; }
+    .strong { color: green; }
+  </style>
+</head>
+
+<body>
+
+<div class="container register">
+  <div class="row">
+
+    <!-- Left Side -->
+    <div class="col-md-3 register-left">
+      <img src="{% static 'images/AEQUS_logo.svg.png' %}" class="w-20 h-16 rounded-none bg-white p-2">
+      <h3>Welcome</h3>
+      <p>You are 2 step away from joining us!</p>
+
+      <input type="button" id="leftLoginBtn" value="Employee Login" onclick="showEmployeeLogin()">
+      <input type="button" id="leftRegisterBtn" value="Employee Register" onclick="showEmployeeRegister()" style="display:none;">
+    </div>
+
+    <!-- Right Side -->
+    <div class="col-md-9 register-right">
+
+      <!-- Tabs -->
+      <ul class="nav nav-tabs nav-justified" id="myTab" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" id="employee-tab" data-toggle="tab" href="#employee" role="tab">Employee</a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" id="admin-tab" data-toggle="tab" href="#admin" role="tab">Admin</a>
+        </li>
+      </ul>
+
+      <!-- Tab Content -->
+      <div class="tab-content" id="myTabContent">
+
+        <!-- Employee Tab -->
+        <div class="tab-pane fade show active" id="employee" role="tabpanel">
+          <h3 class="register-heading" id="employeeTitle">Employee Registration</h3>
+
+          <!-- Employee Register Form -->
+          <form class="row register-form" id="employeeRegisterForm"
+                method="POST" action="{% url 'employee_register' %}"
+                onsubmit="return validateEmployeeRegister()">
+            {% csrf_token %}
+
+            <div class="col-md-6">
+
+              <div class="form-group">
+                <label class="field-label">Full Name <span class="text-danger">*</span></label>
+                <input type="text" name="full_name" id="empFullName"
+                       class="form-control custom-input"
+                       placeholder="Enter Full Name *">
+                <div id="empNameError" class="error-text"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="field-label">Email <span class="text-danger">*</span></label>
+                <input type="email" name="email" id="empEmail"
+                       class="form-control custom-input"
+                       placeholder="Enter Email *">
+                <div id="empEmailError" class="error-text"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="field-label">Phone Number <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <select class="custom-select country-select" name="country_code" id="empCountryCode">
+                      <option value="+91" selected>🇮🇳 +91</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+44">🇬🇧 +44</option>
+                      <option value="+61">🇦🇺 +61</option>
+                      <option value="+971">🇦🇪 +971</option>
+                    </select>
+                  </div>
+                  <input type="text" name="phone" id="empPhone" maxlength="10"
+                         class="form-control custom-input"
+                         placeholder="Enter Mobile Number *">
+                </div>
+                <div id="empPhoneError" class="error-text"></div>
+              </div>
+
+            </div>
+
+            <div class="col-md-6">
+
+              <div class="form-group">
+                <label class="field-label">Password <span class="text-danger">*</span></label>
+                <input type="password" name="password" id="empPassword"
+                       class="form-control custom-input"
+                       placeholder="Enter Password *"
+                       onkeyup="checkPasswordStrength()">
+                <div id="empPasswordError" class="error-text"></div>
+                <div id="passwordStrength" class="strength-box"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="field-label">Confirm Password <span class="text-danger">*</span></label>
+                <input type="password" name="confirm_password" id="empConfirmPassword"
+                       class="form-control custom-input"
+                       placeholder="Confirm Password *">
+                <div id="empConfirmPasswordError" class="error-text"></div>
+              </div>
+
+              <input type="submit" class="btnRegister" value="Register">
+            </div>
+
+            <div class="col-md-12">
+              <div class="note-text">
+                📌 <b>Note:</b> Contact number is mandatory and will be used for enrollment updates and future verification.
+                <br><br>
+                <b class="text-danger">*</b> indicates all fields are mandatory.
+              </div>
+            </div>
+
+          </form>
+
+          <!-- Employee Login Form -->
+          <form class="row register-form" id="employeeLoginForm" 
+                method="POST" action="{% url 'employee_login' %}"
+                style="display:none;" onsubmit="return validateEmployeeLogin()">
+            {% csrf_token %}
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label class="field-label">Phone Number <span class="text-danger">*</span></label>
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <select class="custom-select country-select" name="country_code" id="loginCountryCode">
+                      <option value="+91" selected>🇮🇳 +91</option>
+                      <option value="+1">🇺🇸 +1</option>
+                      <option value="+44">🇬🇧 +44</option>
+                      <option value="+61">🇦🇺 +61</option>
+                      <option value="+971">🇦🇪 +971</option>
+                    </select>
+                  </div>
+                  <input type="text" name="phone" id="loginPhone" maxlength="10" class="form-control custom-input"
+                         placeholder="Enter Mobile Number *">
+                </div>
+                <div id="loginPhoneError" class="error-text"></div>
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label class="field-label">Password <span class="text-danger">*</span></label>
+                <input type="password" name="password" id="loginPassword" class="form-control custom-input" placeholder="Enter Password *">
+                <div id="loginPasswordError" class="error-text"></div>
+              </div>
+            </div>
+           <a href="{% url 'forgot_password' %}">Forgot Password?</a>
+            <div class="col-md-12">
+              <input type="submit" class="btnRegister" value="Login" style="width:100%;">
+            </div>
+          </form>
+        </div>
+
+        <!-- Admin Tab -->
+        <div class="tab-pane fade" id="admin" role="tabpanel">
+          <h3 class="register-heading">Admin Login</h3>
+
+          <form class="row register-form" 
+                method="POST" 
+                action="{% url 'admin_login' %}" 
+                onsubmit="return validateAdminLogin()">
+            {% csrf_token %}
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label class="field-label">Username <span class="text-danger">*</span></label>
+                <input type="text" name="username" id="adminUsername" class="form-control custom-input" placeholder="Enter Username *">
+                <div id="adminUserError" class="error-text"></div>
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <div class="form-group">
+                <label class="field-label">Password <span class="text-danger">*</span></label>
+                <input type="password" name="password" id="adminPassword" class="form-control custom-input" placeholder="Enter Password *">
+                <div id="adminPassError" class="error-text"></div>
+              </div>
+            </div>
+
+            <div class="col-md-12">
+              <input type="submit" class="btnRegister" value="Login" style="width:100%;">
+            </div>
+
+            <div class="col-md-12">
+              <div class="note-text">
+                <b class="text-danger">*</b> indicates all fields are mandatory.
+              </div>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/tailwind.config.js' %}"></script>
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
+<script>
+  $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+    let target = $(e.target).attr("href");
+
+    if (target === "#admin") {
+      $("#leftLoginBtn").hide();
+      $("#leftRegisterBtn").hide();
+    } else {
+      $("#leftLoginBtn").show();
+      $("#leftRegisterBtn").hide();
+      showEmployeeRegister();
+    }
+  });
+
+  function showEmployeeLogin() {
+    document.getElementById("employeeRegisterForm").style.display = "none";
+    document.getElementById("employeeLoginForm").style.display = "block";
+    document.getElementById("employeeTitle").innerText = "Employee Login";
+
+    document.getElementById("leftLoginBtn").style.display = "none";
+    document.getElementById("leftRegisterBtn").style.display = "block";
+  }
+
+  function showEmployeeRegister() {
+    document.getElementById("employeeRegisterForm").style.display = "flex";
+    document.getElementById("employeeLoginForm").style.display = "none";
+    document.getElementById("employeeTitle").innerText = "Employee Registration";
+
+    document.getElementById("leftLoginBtn").style.display = "block";
+    document.getElementById("leftRegisterBtn").style.display = "none";
+  }
+
+  function isValidFullName(name) {
+    let regex = /^[A-Za-z ]+$/;
+    return regex.test(name);
+  }
+
+  function passwordStrengthCheck(password) {
+    let regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    return regex.test(password);
+  }
+
+  function checkPasswordStrength() {
+    let password = document.getElementById("empPassword").value;
+    let strengthBox = document.getElementById("passwordStrength");
+
+    if (password.length === 0) {
+      strengthBox.innerHTML = "";
+      return;
+    }
+
+    if (password.length < 6) {
+      strengthBox.innerHTML = "<span class='weak'>Weak Password</span>";
+    } else if (password.length < 8) {
+      strengthBox.innerHTML = "<span class='medium'>Medium Password</span>";
+    } else if (passwordStrengthCheck(password)) {
+      strengthBox.innerHTML = "<span class='strong'>Strong Password</span>";
+    } else {
+      strengthBox.innerHTML = "<span class='medium'>Medium Password</span>";
+    }
+  }
+
+  function validateEmployeeRegister() {
+    let fullName = document.getElementById("empFullName").value.trim();
+    let email = document.getElementById("empEmail").value.trim();
+    let phone = document.getElementById("empPhone").value.trim();
+    let password = document.getElementById("empPassword").value;
+    let confirmPassword = document.getElementById("empConfirmPassword").value;
+
+    document.getElementById("empNameError").innerHTML = "";
+    document.getElementById("empEmailError").innerHTML = "";
+    document.getElementById("empPhoneError").innerHTML = "";
+    document.getElementById("empPasswordError").innerHTML = "";
+    document.getElementById("empConfirmPasswordError").innerHTML = "";
+
+    let valid = true;
+
+    if (fullName === "") {
+      document.getElementById("empNameError").innerHTML = "Full Name is required.";
+      valid = false;
+    } else if (!isValidFullName(fullName)) {
+      document.getElementById("empNameError").innerHTML = "Full Name should not contain special characters or numbers.";
+      valid = false;
+    }
+
+    if (email === "") {
+      document.getElementById("empEmailError").innerHTML = "Email is required.";
+      valid = false;
+    }
+
+    if (phone === "" || !/^\d{10}$/.test(phone)) {
+      document.getElementById("empPhoneError").innerHTML = "Enter valid 10-digit phone number.";
+      valid = false;
+    }
+
+    if (password === "") {
+      document.getElementById("empPasswordError").innerHTML = "Password is required.";
+      valid = false;
+    } else if (!passwordStrengthCheck(password)) {
+      document.getElementById("empPasswordError").innerHTML =
+        "Password must be 8+ chars with Uppercase, Lowercase, Number & Special character.";
+      valid = false;
+    }
+
+    if (confirmPassword === "") {
+      document.getElementById("empConfirmPasswordError").innerHTML = "Confirm Password is required.";
+      valid = false;
+    } else if (password !== confirmPassword) {
+      document.getElementById("empConfirmPasswordError").innerHTML = "Passwords do not match.";
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function validateEmployeeLogin() {
+    let phone = document.getElementById("loginPhone").value.trim();
+    let password = document.getElementById("loginPassword").value;
+
+    document.getElementById("loginPhoneError").innerHTML = "";
+    document.getElementById("loginPasswordError").innerHTML = "";
+
+    let valid = true;
+
+    if (phone === "" || !/^\d{10}$/.test(phone)) {
+      document.getElementById("loginPhoneError").innerHTML = "Enter valid 10-digit phone number.";
+      valid = false;
+    }
+
+    if (password === "") {
+      document.getElementById("loginPasswordError").innerHTML = "Password is required.";
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  function validateAdminLogin() {
+    let username = document.getElementById("adminUsername").value.trim();
+    let password = document.getElementById("adminPassword").value;
+
+    document.getElementById("adminUserError").innerHTML = "";
+    document.getElementById("adminPassError").innerHTML = "";
+
+    let valid = true;
+
+    if (username === "") {
+      document.getElementById("adminUserError").innerHTML = "Username is required.";
+      valid = false;
+    }
+
+    if (password === "") {
+      document.getElementById("adminPassError").innerHTML = "Password is required.";
+      valid = false;
+    }
+
+    return valid;
+  }
+</script>
+{% if messages %}
+  {% for message in messages %}
+    <script>
+      alert("{{ message }}");
+    </script>
+  {% endfor %}
+{% endif %}
+
+</body>
+</html>

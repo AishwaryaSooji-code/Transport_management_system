@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Verify OTP</title>
+     <link rel="stylesheet" href="/static/css/auth_page.css">
+</head>
+<body>
+
+<div class="auth-container">
+    <div class="auth-card">
+        <h2 class="auth-title">Verify OTP</h2>
+        <p class="auth-subtitle">Enter the OTP sent to your email</p>
+
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+            <label>OTP</label>
+            <input type="text" name="otp" maxlength="6" placeholder="Enter OTP" required>
+
+            <button type="submit" class="auth-btn">Verify OTP</button>
+        </form>
+
+        <div class="auth-messages">
+            {% for message in messages %}
+            <p>{{ message }}</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
